@@ -4,8 +4,13 @@ import PackageDescription
 let package = Package(
     name: "Beerbot",
     platforms: [.macOS(.v26)],
+    dependencies: [
+        .package(url: "https://github.com/groue/GRDB.swift", from: "7.12.0"),
+    ],
     targets: [
         .target(name: "BeerbotCore"),
+        .target(name: "BeerbotStore", dependencies: ["BeerbotCore", .product(name: "GRDB", package: "GRDB.swift")]),
         .testTarget(name: "BeerbotCoreTests", dependencies: ["BeerbotCore"]),
+        .testTarget(name: "BeerbotStoreTests", dependencies: ["BeerbotStore"]),
     ]
 )

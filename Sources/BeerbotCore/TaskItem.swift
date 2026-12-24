@@ -59,11 +59,14 @@ public struct Completion: Codable, Hashable, Sendable {
     /// The day it was ticked, where the owner was at the time.
     public var day: Day
     public var at: Date
+    /// How often the task had been moved when it was ticked.
+    public var moves: Int
 
-    public init(key: OccurrenceKey, day: Day, at: Date) {
+    public init(key: OccurrenceKey, day: Day, at: Date, moves: Int = 0) {
         self.key = key
         self.day = day
         self.at = at
+        self.moves = moves
     }
 }
 
