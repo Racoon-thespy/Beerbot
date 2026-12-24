@@ -13,7 +13,7 @@ public enum Planner {
     }
 
     public static func today(_ tasks: [TaskItem], _ done: [Completion], on day: Day) -> [ListedTask] {
-        list(tasks, done) { task, tickedOn in
+        list(tasks, done, on: day) { task, tickedOn in
             guard task.startsOn <= day, isDue(task, on: day) else { return [] }
             let key = key(for: task, on: day)
             return isCurrent(tickedOn(key), from: day, to: day) ? [key] : []
@@ -23,7 +23,7 @@ public enum Planner {
     public static func week(_ tasks: [TaskItem], _ done: [Completion], on day: Day) -> [ListedTask] {
         let monday = day.weekStart
         let days = (0..<7).map { monday.adding(days: $0) }
-        return list(tasks, done) { task, tickedOn in
+        return list(tasks, done, on: day) { task, tickedOn in
             switch task.repeats {
             case .daily, .weekdays:
                 return days.filter { $0 >= task.startsOn && isDue(task, on: $0) }.map { key(for: task, on: $0) }
@@ -41,7 +41,7 @@ public enum Planner {
     }
 
     public static func month(_ tasks: [TaskItem], _ done: [Completion], on day: Day) -> [ListedTask] {
-        list(tasks, done) { task, tickedOn in
+        list(tasks, done, on: day) { task, tickedOn in
             let key = key(for: task, on: day)
             switch task.repeats {
             case .daily, .weekdays, .weekly:
@@ -56,13 +56,31 @@ public enum Planner {
     }
 
     private static func list(
-        _ tasks: [TaskItem], _ done: [Completion],
+        _ tasks: [TaskItem], _ done: [Completion], on day: Day,
         keys: (TaskItem, (OccurrenceKey) -> Day?) -> [OccurrenceKey]
     ) -> [ListedTask] {
         let tickedOn = Dictionary(done.map { ($0.key, $0.day) }, uniquingKeysWith: { first, _ in first })
         return tasks.filter { $0.droppedAt == nil }.flatMap { task in
-            keys(task) { tickedOn[$0] }.map { ListedTask(task: task, key: $0, isDone: tickedOn[$0] != nil) }
+            let waiting = Decisions.isNeeded(task, done, on: day) ? key(for: task, on: day) : nil
+            return keys(task) { tickedOn[$0] }.map {
+                ListedTask(task: task, key: $0, isDone: tickedOn[$0] != nil, needsDecision: $0 == waiting)
+            }
         }
+        .sorted { isBefore($0, $1, on: day) }
+    }
+
+    /// Decisions, pinned, oldest first, then done.
+    private static func isBefore(_ a: ListedTask, _ b: ListedTask, on day: Day) -> Bool {
+        func rank(_ item: ListedTask) -> Int {
+            if item.isDone { return 3 }
+            if item.needsDecision { return 0 }
+            return Decisions.isPinned(item.task, on: day) ? 1 : 2
+        }
+        let (x, y) = (rank(a), rank(b))
+        if x != y { return x < y }
+        if a.key.period != b.key.period { return a.key.period < b.key.period }
+        if a.task.createdAt != b.task.createdAt { return a.task.createdAt < b.task.createdAt }
+        return a.task.id.uuidString < b.task.id.uuidString
     }
 
     /// Open, or ticked within the period being shown.

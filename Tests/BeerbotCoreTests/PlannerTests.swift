@@ -71,8 +71,8 @@ import Testing
     }
 
     @Test func weekIncludesEveryDailyCopy() {
-        let daily = make(repeats: .daily, startsOn: dec(1))
-        let weekdays = make(repeats: .weekdays, startsOn: dec(1))
+        let daily = make(repeats: .daily, startsOn: dec(21))
+        let weekdays = make(repeats: .weekdays, startsOn: dec(21))
         #expect(Planner.week([daily], [], on: dec(23)).map(\.key.period) == (21...27).map(dec))
         #expect(Planner.week([weekdays], [], on: dec(23)).map(\.key.period) == (21...25).map(dec))
     }
