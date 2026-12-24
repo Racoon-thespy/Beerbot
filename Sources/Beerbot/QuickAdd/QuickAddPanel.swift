@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Takes the keyboard without bringing Beerbot to the front, so the app in use before gets it straight back.
 @MainActor final class QuickAddPanel: NSPanel {
-    private let model: QuickAddModel
+    let model: QuickAddModel
 
     override var canBecomeKey: Bool { true }
 

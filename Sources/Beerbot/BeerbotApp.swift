@@ -18,6 +18,7 @@ enum BeerbotApp {
     private var corner: CornerWatcher!
     private var clock: Clock!
     private var quickAdd: QuickAddPanel!
+    private var list: ListPanel!
     private let hotKey = HotKey()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -41,6 +42,16 @@ enum BeerbotApp {
         }
         clock.start()
         quickAdd = QuickAddPanel(app: model)
+        // A new task can have a time of its own to wake up for.
+        quickAdd.model.onSaved = { [weak self] in self?.clock.run() }
+        list = ListPanel(app: model)
+        list.onNewTask = { [weak self] in self?.quickAdd.toggle() }
+        list.onVisibilityChange = { [weak self] in self?.avatar.isHeld = $0 }
+        list.state.onChange = { [weak self] in self?.clock.run() }
+        avatar.onClick = { [weak self] in
+            guard let self else { return }
+            list.toggle(below: avatar.frame)
+        }
         do {
             try hotKey.register(.standard) { [weak self] in self?.quickAdd.toggle() }
         } catch {

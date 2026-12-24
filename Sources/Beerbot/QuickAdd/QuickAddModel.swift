@@ -6,6 +6,7 @@ import Observation
     var text = "" { didSet { if text.isEmpty { removedWords = nil } } }
     private(set) var failed = false
 
+    @ObservationIgnored var onSaved: () -> Void = {}
     private let app: AppModel
     /// The date words the owner chose to keep as plain text.
     private var removedWords: String?
@@ -28,6 +29,7 @@ import Observation
             try app.add(task)
             failed = false
             text = ""
+            onSaved()
             return true
         } catch {
             NSLog("Beerbot could not add a task: \(error)")

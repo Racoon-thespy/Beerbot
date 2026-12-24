@@ -38,7 +38,10 @@ import Testing
         #expect(model.parsed.title == "send report fri 5pm" && model.parsed.day == nil)
         model.text = "send report mon"
         #expect(model.parsed.day == dec(28))
+        var saved = 0
+        model.onSaved = { saved += 1 }
         #expect(model.save())
+        #expect(saved == 1)
         #expect(model.text == "")
         try w.restart()
         #expect(w.model.week.isEmpty)
