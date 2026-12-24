@@ -1,0 +1,146 @@
+import AppKit
+
+/// See-through, above everything, and never takes the keyboard.
+final class AvatarPanel: NSPanel {
+    override var canBecomeKey: Bool { false }
+    override var canBecomeMain: Bool { false }
+
+    init(content: NSView) {
+        super.init(
+            contentRect: content.frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = false
+        level = .statusBar
+        hidesOnDeactivate = false
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
+        contentView = content
+    }
+}
+
+/// Reports clicks and hovering, even while another app is in front.
+final class HoverView: NSView {
+    var onEnter: () -> Void = {}
+    var onExit: () -> Void = {}
+    var onClick: () -> Void = {}
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways], owner: self))
+    }
+
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+    override func hitTest(_ point: NSPoint) -> NSView? { frame.contains(point) ? self : nil }
+    override func mouseEntered(with event: NSEvent) { onEnter() }
+    override func mouseExited(with event: NSEvent) { onExit() }
+    override func mouseDown(with event: NSEvent) { onClick() }
+}
+
+enum ComeOutReason {
+    case corner
+    case reminder
+}
+
+/// Brings him out and puts him away again.
+@MainActor final class AvatarController {
+    static let size = CGSize(width: 128, height: 128)
+
+    /// Told when he appears and when he is gone, so that nothing animates while hidden.
+    var onVisibilityChange: (Bool) -> Void = { _ in }
+    var onClick: () -> Void = {}
+    /// Keeps him out, for example while the list is open.
+    var isHeld = false {
+        didSet { if oldValue && !isHeld { hideSoon(after: 3) } }
+    }
+
+    private(set) var isOut = false
+    var frame: NSRect { panel.frame }
+    private(set) var screen: NSScreen?
+
+    private let panel: AvatarPanel
+    private var hideTimer: Timer?
+    private var screenObserver: (any NSObjectProtocol)?
+
+    init(content: NSView) {
+        let view = HoverView(frame: NSRect(origin: .zero, size: Self.size))
+        content.frame = view.bounds
+        content.autoresizingMask = [.width, .height]
+        view.addSubview(content)
+        panel = AvatarPanel(content: view)
+        view.onEnter = { [weak self] in self?.cancelHide() }
+        view.onExit = { [weak self] in self?.hideSoon(after: 3) }
+        view.onClick = { [weak self] in self?.onClick() }
+        screenObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.putAway() }
+        }
+    }
+
+    func comeOut(on screen: NSScreen, for reason: ComeOutReason) {
+        cancelHide()
+        let isMoving = !isOut || self.screen != screen
+        isOut = true
+        if reason == .reminder { hideSoon(after: 6) }
+        guard isMoving else { return }
+        self.screen = screen
+        let shown = CornerGeometry.panelFrame(size: Self.size, visible: screen.visibleFrame)
+        panel.setFrame(CornerGeometry.hiddenFrame(for: shown, screens: NSScreen.screens.map(\.frame)), display: false)
+        panel.alphaValue = 0
+        onVisibilityChange(true)
+        panel.orderFrontRegardless()
+        NSAnimationContext.runAnimationGroup {
+            $0.duration = 0.35
+            $0.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            panel.animator().setFrame(shown, display: true)
+            panel.animator().alphaValue = 1
+        }
+    }
+
+    /// The cursor left the corner. He waits a moment in case it is on its way to him.
+    func cursorLeftCorner() { hideSoon(after: 3) }
+
+    func hide() {
+        cancelHide()
+        guard isOut, !isHeld else { return }
+        isOut = false
+        let away = CornerGeometry.hiddenFrame(for: panel.frame, screens: NSScreen.screens.map(\.frame))
+        NSAnimationContext.runAnimationGroup {
+            $0.duration = 0.25
+            panel.animator().setFrame(away, display: true)
+            panel.animator().alphaValue = 0
+        } completionHandler: { [weak self] in
+            MainActor.assumeIsolated {
+                // He may have been called back while leaving.
+                guard let self, !self.isOut else { return }
+                self.putAway()
+            }
+        }
+    }
+
+    /// Gone at once, also used when the screens change under him.
+    private func putAway() {
+        cancelHide()
+        isOut = false
+        panel.orderOut(nil)
+        onVisibilityChange(false)
+    }
+
+    private func hideSoon(after seconds: Double) {
+        cancelHide()
+        guard isOut else { return }
+        hideTimer = .scheduledTimer(withTimeInterval: seconds, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                // He stays while the cursor is on him.
+                if !self.panel.frame.contains(NSEvent.mouseLocation) { self.hide() }
+            }
+        }
+    }
+
+    private func cancelHide() {
+        hideTimer?.invalidate()
+        hideTimer = nil
+    }
+}
