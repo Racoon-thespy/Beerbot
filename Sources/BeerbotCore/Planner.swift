@@ -1,0 +1,89 @@
+import Foundation
+
+/// Decides which copies of which tasks belong in each list.
+public enum Planner {
+    public static func key(for task: TaskItem, on day: Day) -> OccurrenceKey {
+        let period = switch task.repeats {
+        case .none: task.startsOn
+        case .daily, .weekdays: day
+        case .weekly: day.weekStart
+        case .monthly: day.firstOfMonth
+        }
+        return OccurrenceKey(taskID: task.id, period: period)
+    }
+
+    public static func today(_ tasks: [TaskItem], _ done: [Completion], on day: Day) -> [ListedTask] {
+        list(tasks, done) { task, tickedOn in
+            guard task.startsOn <= day, isDue(task, on: day) else { return [] }
+            let key = key(for: task, on: day)
+            return isCurrent(tickedOn(key), from: day, to: day) ? [key] : []
+        }
+    }
+
+    public static func week(_ tasks: [TaskItem], _ done: [Completion], on day: Day) -> [ListedTask] {
+        let monday = day.weekStart
+        let days = (0..<7).map { monday.adding(days: $0) }
+        return list(tasks, done) { task, tickedOn in
+            switch task.repeats {
+            case .daily, .weekdays:
+                return days.filter { $0 >= task.startsOn && isDue(task, on: $0) }.map { key(for: task, on: $0) }
+            case .none, .weekly:
+                guard task.startsOn <= days[6] else { return [] }
+                let key = key(for: task, on: day)
+                return isCurrent(tickedOn(key), from: monday, to: days[6]) ? [key] : []
+            case .monthly:
+                let key = key(for: task, on: day)
+                let ticked = tickedOn(key)
+                let hasJoined = ticked != nil || (task.startsOn <= day && isDue(task, on: day))
+                return hasJoined && isCurrent(ticked, from: monday, to: days[6]) ? [key] : []
+            }
+        }
+    }
+
+    public static func month(_ tasks: [TaskItem], _ done: [Completion], on day: Day) -> [ListedTask] {
+        list(tasks, done) { task, tickedOn in
+            let key = key(for: task, on: day)
+            switch task.repeats {
+            case .daily, .weekdays, .weekly:
+                return []
+            case .monthly(let dueDay):
+                return due(dueDay, inMonthOf: day) >= task.startsOn ? [key] : []
+            case .none:
+                guard task.startsOn <= day.lastOfMonth else { return [] }
+                return isCurrent(tickedOn(key), from: day.firstOfMonth, to: day.lastOfMonth) ? [key] : []
+            }
+        }
+    }
+
+    private static func list(
+        _ tasks: [TaskItem], _ done: [Completion],
+        keys: (TaskItem, (OccurrenceKey) -> Day?) -> [OccurrenceKey]
+    ) -> [ListedTask] {
+        let tickedOn = Dictionary(done.map { ($0.key, $0.day) }, uniquingKeysWith: { first, _ in first })
+        return tasks.filter { $0.droppedAt == nil }.flatMap { task in
+            keys(task) { tickedOn[$0] }.map { ListedTask(task: task, key: $0, isDone: tickedOn[$0] != nil) }
+        }
+    }
+
+    /// Open, or ticked within the period being shown.
+    private static func isCurrent(_ tickedOn: Day?, from start: Day, to end: Day) -> Bool {
+        guard let tickedOn else { return true }
+        return start <= tickedOn && tickedOn <= end
+    }
+
+    /// Whether a started task belongs in Today on `day`.
+    private static func isDue(_ task: TaskItem, on day: Day) -> Bool {
+        switch task.repeats {
+        case .none, .daily: true
+        case .weekdays: day.isWorkday
+        case .weekly: day.weekday >= 4
+        case .monthly(let dueDay):
+            due(dueDay, inMonthOf: day) >= task.startsOn && due(dueDay, inMonthOf: day).adding(days: -4) <= day
+        }
+    }
+
+    private static func due(_ dueDay: Int, inMonthOf day: Day) -> Day {
+        let last = day.lastOfMonth
+        return Day(last.year, last.month, min(dueDay, last.day))
+    }
+}
