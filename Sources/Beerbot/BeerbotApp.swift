@@ -16,10 +16,13 @@ enum BeerbotApp {
     private var model: AppModel!
     private var avatar: AvatarController!
     private var corner: CornerWatcher!
+    private var clock: Clock!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
-            model = try AppModel(store: Store(path: Self.dataPath()), now: Date.init, timeZone: { .current })
+            let store = try Store(path: Self.dataPath())
+            model = try AppModel(store: store, now: Date.init, timeZone: { .current })
+            clock = Clock(model: model, store: store)
         } catch {
             NSAlert(error: error).runModal()
             NSApp.terminate(nil)
@@ -30,6 +33,11 @@ enum BeerbotApp {
             onHit: { [weak self] in self?.avatar.comeOut(on: $0, for: .corner) },
             onLeave: { [weak self] in self?.avatar.cursorLeftCorner() })
         corner.start()
+        clock.onReminder = { [weak self] _ in
+            guard let screen = NSScreen.main else { return }
+            self?.avatar.comeOut(on: screen, for: .reminder)
+        }
+        clock.start()
     }
 
     /// BEERBOT_DATA points test runs away from the real tasks.
