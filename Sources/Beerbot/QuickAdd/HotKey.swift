@@ -25,12 +25,14 @@ enum HotKeyError: LocalizedError, Equatable {
 /// One shortcut that works in every app. This macOS call needs no permission.
 @MainActor final class HotKey {
     private var key: EventHotKeyRef?
+    private var current: Shortcut?
     private var handler: EventHandlerRef?
     private var action: () -> Void = {}
 
     func register(_ s: Shortcut, action: @escaping () -> Void) throws {
         // Shift alone would swallow a capital letter in every app.
         guard s.modifiers & UInt32(controlKey | optionKey | cmdKey) != 0 else { throw HotKeyError.needsModifier }
+        guard s != current else { return self.action = action }
         installHandler()
         var new: EventHotKeyRef?
         let id = EventHotKeyID(signature: 0x4245_4552, id: 1) // "BEER"
@@ -40,12 +42,14 @@ enum HotKeyError: LocalizedError, Equatable {
         // The old one is only let go once the new one works.
         unregister()
         key = new
+        current = s
         self.action = action
     }
 
     func unregister() {
         if let key { UnregisterEventHotKey(key) }
         key = nil
+        current = nil
     }
 
     private func installHandler() {

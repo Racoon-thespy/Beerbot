@@ -22,6 +22,14 @@ import Testing
         }
     }
 
+    @Test func choosingTheSameShortcutAgainIsFine() throws {
+        let odd = Shortcut(keyCode: UInt32(kVK_F19), modifiers: UInt32(controlKey | optionKey | cmdKey | shiftKey))
+        let hotKey = HotKey()
+        try hotKey.register(odd) {}
+        try hotKey.register(odd) {}
+        hotKey.unregister()
+    }
+
     @Test func chipShowsWhatWasUnderstood() {
         let add = QuickAdd(title: "report", day: dec(25), minute: 1020, repeats: .none, matchedText: "fri 5pm")
         #expect(QuickAddText.chip(add, today: dec(24), locale: Locale(identifier: "en_US")) == "Fri, Dec 25 5:00\u{202F}PM")

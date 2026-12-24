@@ -20,10 +20,12 @@ enum BeerbotApp {
     private var quickAdd: QuickAddPanel!
     private var list: ListPanel!
     private let hotKey = HotKey()
+    private let settings = SettingsWindow()
+    private var store: Store!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
-            let store = try Store(path: Self.dataPath())
+            store = try Store(path: Self.dataPath())
             model = try AppModel(store: store, now: Date.init, timeZone: { .current }, calendar: MacCalendar())
             clock = Clock(model: model, store: store)
         } catch {
@@ -46,6 +48,7 @@ enum BeerbotApp {
         quickAdd.model.onSaved = { [weak self] in self?.clock.run() }
         list = ListPanel(app: model)
         list.onNewTask = { [weak self] in self?.quickAdd.toggle() }
+        list.onSettings = { [weak self] in self?.showSettings() }
         list.onVisibilityChange = { [weak self] in self?.avatar.isHeld = $0 }
         list.state.onChange = { [weak self] in self?.clock.run() }
         avatar.onClick = { [weak self] in
@@ -53,10 +56,26 @@ enum BeerbotApp {
             list.toggle(below: avatar.frame)
         }
         do {
-            try hotKey.register(.standard) { [weak self] in self?.quickAdd.toggle() }
+            try useShortcut(Shortcut.saved(in: store))
         } catch {
             NSLog("Beerbot could not use its shortcut: \(error)")
         }
+        LoginItem.turnOnFirstTime(store: store)
+    }
+
+    private func useShortcut(_ shortcut: Shortcut) throws {
+        try hotKey.register(shortcut) { [weak self] in self?.quickAdd.toggle() }
+    }
+
+    private func showSettings() {
+        list.close()
+        settings.show(SettingsView(
+            app: model, store: store, shortcut: (try? Shortcut.saved(in: store)) ?? .standard,
+            onShortcut: { [weak self] new in
+                guard let self else { return }
+                try useShortcut(new)
+                try new.save(in: store)
+            }))
     }
 
     /// BEERBOT_DATA points test runs away from the real tasks.
