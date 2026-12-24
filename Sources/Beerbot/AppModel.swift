@@ -15,6 +15,9 @@ final class AppModel {
     private(set) var today: [ListedTask] = []
     private(set) var week: [ListedTask] = []
     private(set) var month: [ListedTask] = []
+    /// Today's calendar events that are not tasks and have not ended.
+    private(set) var events: [CalendarEvent] = []
+    private(set) var hasCalendarAccess = false
     private(set) var mugLevel = 0.0
     private(set) var barrelLevel = 0.0
     private(set) var mood = Mood.slowSip
@@ -26,6 +29,7 @@ final class AppModel {
     @ObservationIgnored private let store: Store
     @ObservationIgnored private let now: () -> Date
     @ObservationIgnored private let timeZone: () -> TimeZone
+    @ObservationIgnored private let calendar: (any CalendarSource)?
     @ObservationIgnored private var tasks: [TaskItem] = []
     @ObservationIgnored private var done: [Completion] = []
     @ObservationIgnored private var mug = BeerLedger()
@@ -36,12 +40,17 @@ final class AppModel {
         var task: TaskItem
         /// Missing once something else has changed the beer.
         var beer: (mug: BeerLedger, barrel: BeerLedger, day: Day)?
+        /// The repeating event it came from, if it was being remembered.
+        var event: String?
     }
 
     private static let spilledKey = "spilledSinceLastTick"
 
-    init(store: Store, now: @escaping () -> Date, timeZone: @escaping () -> TimeZone) throws {
+    init(
+        store: Store, now: @escaping () -> Date, timeZone: @escaping () -> TimeZone, calendar: (any CalendarSource)? = nil
+    ) throws {
         self.store = store
+        self.calendar = calendar
         self.now = now
         self.timeZone = timeZone
         day = Day(now(), in: timeZone())
@@ -49,16 +58,19 @@ final class AppModel {
     }
 
     /// Minutes after midnight.
-    var minute: Int {
+    var minute: Int { minutes(of: now()) }
+
+    private func minutes(of date: Date) -> Int {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone()
-        let parts = calendar.dateComponents([.hour, .minute], from: now())
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
         return parts.hour! * 60 + parts.minute!
     }
 
     /// Reads everything again. On a new day this brings a fresh mug, and on Monday a fresh barrel.
     func refresh() throws {
         day = Day(now(), in: timeZone())
+        try readCalendar()
         // Far enough back for the month list and for misses in a row.
         let since = day.adding(days: -45)
         tasks = try store.activeTasks(since: since)
@@ -80,6 +92,39 @@ final class AppModel {
         try refresh()
         try store.save(TaskItem(
             title: title, repeats: q.repeats, startsOn: q.day ?? day, dueMinute: q.minute, createdAt: now()))
+        try refresh()
+    }
+
+    /// Remembered events become tasks by themselves. The rest are only shown.
+    private func readCalendar() throws {
+        hasCalendarAccess = calendar?.hasAccess ?? false
+        guard let calendar, hasCalendarAccess else { return events = [] }
+        let found = calendar.events(on: day, in: timeZone())
+        let remembered = try store.rememberedEvents()
+        var used = try store.eventKeys()
+        for event in found where remembered.contains(event.id) && used.insert(event.key(on: day)).inserted {
+            try store.save(task(from: event))
+        }
+        events = found.filter { !used.contains($0.key(on: day)) && $0.end > now() }
+    }
+
+    private func task(from event: CalendarEvent) -> TaskItem {
+        TaskItem(
+            title: event.title, startsOn: day, dueMinute: event.isAllDay ? nil : minutes(of: event.start),
+            createdAt: now(), eventKey: event.key(on: day))
+    }
+
+    func connectCalendar() async throws {
+        _ = await calendar?.requestAccess()
+        try refresh()
+    }
+
+    /// Turns an event into a task that is still to do.
+    func accept(_ event: CalendarEvent) throws {
+        try refresh()
+        guard events.contains(where: { $0.id == event.id }) else { return }
+        try store.save(task(from: event))
+        if event.isRepeating { try store.rememberEvent(event.id) }
         try refresh()
     }
 
@@ -138,13 +183,18 @@ final class AppModel {
     func drop(_ id: UUID) throws {
         try refresh()
         guard let task = tasks.first(where: { $0.id == id }) else { return }
-        lastDrop = Drop(task: task, beer: (mug, barrel, day))
+        // Otherwise a repeating event would bring it back tomorrow.
+        let event = task.eventKey?.replacing(/@\d{4}-\d{2}-\d{2}$/, with: "")
+        let remembered = try event.flatMap { try store.rememberedEvents().contains($0) ? $0 : nil }
+        if let remembered { try store.forgetEvent(remembered) }
+        lastDrop = Drop(task: task, beer: (mug, barrel, day), event: remembered)
         try saveAndSettle(Decisions.drop(task, at: now()))
     }
 
     func undoDrop() throws {
         guard let drop = lastDrop else { return }
         lastDrop = nil
+        if let event = drop.event { try store.rememberEvent(event) }
         try refresh()
         if let beer = drop.beer, beer.day == day {
             try store.save(drop.task, mug: beer.mug, barrel: beer.barrel, day: day)

@@ -14,19 +14,24 @@ func isClose(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.0001 }
     var date = Date.distantPast
     var zone = TimeZone(identifier: "Asia/Kolkata")!
 
-    init(_ day: Day = dec(24), _ hour: Int = 10, _ minute: Int = 0) throws {
+    private let calendar: (any CalendarSource)?
+
+    init(_ day: Day = dec(24), _ hour: Int = 10, _ minute: Int = 0, calendar: (any CalendarSource)? = nil) throws {
+        self.calendar = calendar
         store = try Store(path: ":memory:")
         set(day, hour, minute)
         try restart()
     }
 
-    func set(_ day: Day, _ hour: Int, _ minute: Int = 0) {
+    func set(_ day: Day, _ hour: Int, _ minute: Int = 0) { date = moment(day, hour, minute) }
+
+    func moment(_ day: Day, _ hour: Int, _ minute: Int = 0) -> Date {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = zone
-        date = calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: hour, minute: minute))!
+        return calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day, hour: hour, minute: minute))!
     }
 
-    func restart() throws { model = try AppModel(store: store, now: { self.date }, timeZone: { self.zone }) }
+    func restart() throws { model = try AppModel(store: store, now: { self.date }, timeZone: { self.zone }, calendar: calendar) }
 
     func add(_ title: String, day: Day? = nil, repeats: Repeat = .none) throws {
         try model.add(QuickAdd(title: title, day: day, repeats: repeats))

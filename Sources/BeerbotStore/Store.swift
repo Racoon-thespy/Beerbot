@@ -119,6 +119,15 @@ public final class Store: Sendable {
         try db.write { try $0.execute(sql: "INSERT OR IGNORE INTO rememberedEvent VALUES (?)", arguments: [key]) }
     }
 
+    public func forgetEvent(_ key: String) throws {
+        try db.write { try $0.execute(sql: "DELETE FROM rememberedEvent WHERE key = ?", arguments: [key]) }
+    }
+
+    /// Events that already became a task, dropped ones included.
+    public func eventKeys() throws -> Set<String> {
+        try db.read { try String.fetchSet($0, sql: "SELECT eventKey FROM task WHERE eventKey IS NOT NULL") }
+    }
+
     public func state(_ key: String) throws -> String? {
         try db.read { try String.fetchOne($0, sql: "SELECT value FROM state WHERE key = ?", arguments: [key]) }
     }

@@ -23,7 +23,7 @@ enum BeerbotApp {
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
             let store = try Store(path: Self.dataPath())
-            model = try AppModel(store: store, now: Date.init, timeZone: { .current })
+            model = try AppModel(store: store, now: Date.init, timeZone: { .current }, calendar: MacCalendar())
             clock = Clock(model: model, store: store)
         } catch {
             NSAlert(error: error).runModal()
