@@ -1,0 +1,39 @@
+import AppKit
+import SwiftUI
+
+/// Takes the keyboard without bringing Beerbot to the front, so the app in use before gets it straight back.
+@MainActor final class QuickAddPanel: NSPanel {
+    private let model: QuickAddModel
+
+    override var canBecomeKey: Bool { true }
+
+    init(app: AppModel) {
+        model = QuickAddModel(app: app)
+        super.init(
+            contentRect: NSRect(x: 0, y: 0, width: 560, height: 120), styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered, defer: false)
+        isOpaque = false
+        backgroundColor = .clear
+        level = .statusBar
+        hidesOnDeactivate = false
+        collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        contentView = NSHostingView(rootView: QuickAddView(model: model, app: app) { [weak self] in self?.orderOut(nil) })
+    }
+
+    func toggle() {
+        guard !isVisible else { return orderOut(nil) }
+        let mouse = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ?? .main else { return }
+        let area = screen.visibleFrame
+        setFrameOrigin(NSPoint(x: area.midX - frame.width / 2, y: area.minY + area.height * 0.7))
+        makeKeyAndOrderFront(nil)
+    }
+
+    override func cancelOperation(_ sender: Any?) { orderOut(nil) }
+
+    /// A click anywhere else closes it. What was typed is still there next time.
+    override func resignKey() {
+        super.resignKey()
+        orderOut(nil)
+    }
+}

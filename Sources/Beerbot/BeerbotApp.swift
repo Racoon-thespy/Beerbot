@@ -17,6 +17,8 @@ enum BeerbotApp {
     private var avatar: AvatarController!
     private var corner: CornerWatcher!
     private var clock: Clock!
+    private var quickAdd: QuickAddPanel!
+    private let hotKey = HotKey()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         do {
@@ -38,6 +40,12 @@ enum BeerbotApp {
             self?.avatar.comeOut(on: screen, for: .reminder)
         }
         clock.start()
+        quickAdd = QuickAddPanel(app: model)
+        do {
+            try hotKey.register(.standard) { [weak self] in self?.quickAdd.toggle() }
+        } catch {
+            NSLog("Beerbot could not use its shortcut: \(error)")
+        }
     }
 
     /// BEERBOT_DATA points test runs away from the real tasks.
