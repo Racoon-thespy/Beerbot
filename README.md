@@ -1,6 +1,6 @@
 # Beerbot
 
-A small, smug, deadpan character who floats in the corner of your Mac and keeps track of your daily, weekly and monthly tasks. Finish tasks and his mug fills with beer. Ignore old ones and it spills.
+A small, smug, deadpan character who hides in the top-right corner of your Mac and keeps track of your daily, weekly and monthly tasks. Push your cursor into the corner and he comes out. Finish tasks and his mug fills for the day, along with a barrel for the week. Ignore old ones and beer spills.
 
 ![Beerbot's six faces](docs/images/faces.png)
 

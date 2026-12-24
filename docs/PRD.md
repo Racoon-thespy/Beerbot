@@ -4,7 +4,7 @@ Last updated: 25 December 2026
 
 ## Summary
 
-Beerbot is a small, smug, deadpan character who floats in the top-right corner of a Mac. The mug in his hand fills with beer as his owner finishes the day’s tasks. Clicking him opens a list of daily, weekly and monthly tasks. It is a personal tool for one person, with no account and no server.
+Beerbot is a small, smug, deadpan character who hides in the top-right corner of a Mac. Pushing the cursor into that corner brings him out, and clicking him opens a list of daily, weekly and monthly tasks. Finished tasks fill his mug for the day and a barrel for the week. It is a personal tool for one person, with no account and no server.
 
 Version 1 is a native Mac app. Windows is decided after that, and would be a separate app.
 
@@ -17,7 +17,7 @@ Tasks slip in four ways, and each one has a matching answer in the product.
 | What goes wrong | What Beerbot does |
 | --- | --- |
 | Tasks never get written down | One shortcut opens a one-line box from any app |
-| The list never gets looked at | The avatar is always on screen and moves when something needs attention |
+| The list never gets looked at | He comes out by himself when a decision is due |
 | Tasks get seen and put off | After 3 days a task must be done, moved or dropped |
 | New tasks bury old ones | Old tasks climb, and new ones start below them |
 
@@ -35,6 +35,12 @@ Tasks slip in four ways, and each one has a matching answer in the product.
 
 The beer level shows today’s progress, and old tasks force a decision before they can pile up.
 
+### When he appears
+
+- He is hidden by default. Pushing the cursor into the top-right corner of the screen brings him out, and clicking him opens the list.
+- He also comes out silently for a few seconds when a decision is due or beer is about to spill. That is at most three times on a workday, and never when nothing is waiting.
+- **Proposed:** if he is not clicked, he hides again about 3 seconds after the cursor leaves him.
+
 ### Old tasks
 
 ```mermaid
@@ -47,22 +53,25 @@ flowchart LR
     C -->|ignored| G["Beer spills<br/>Asked again tomorrow"]
 ```
 
-- The avatar asks at 11 am and 2 pm. A decision still ignored at 5 pm spills beer. **Proposed:** once per task per day.
+- He asks for the decision at 11 am and 2 pm. If it is still ignored at 5 pm, he comes out once more and beer spills, once per task per day.
 - Weekends do not count towards the 3 days, and nothing spills on a Saturday or Sunday. A task added on Friday goes flat on Wednesday.
-- **Proposed:** a moved task shows how often it has moved, so repeated delays stay visible.
+- Each move makes a task pour 25% less beer when it is finally done: 75% after one move, 50% after two, 25% after three and nothing after four. The task shows how often it has moved.
 
-### Beer level
+### Mug and barrel
 
-- Ticking a task pours beer. Finishing everything on today’s list fills the glass.
+- The mug is today and starts empty each morning. The barrel in the list is the whole week, daily tasks included, and starts empty on Monday.
+- Ticking a task pours beer into both, and he takes a sip. The sip is only for show. Finishing everything on today’s list fills the mug, unless a task was moved or beer was spilled.
 - A spill lowers today’s level only. Tomorrow starts fresh.
-- **Proposed:** adding a task never lowers the beer. Otherwise writing tasks down would be punished, and forgetting to write them down is one of the problems.
-- **Proposed:** each spill costs 15% of the glass, and the glass cannot refill past that loss until tomorrow.
+- Adding a task never lowers the beer. The tasks still to do pour a little less each instead.
+- Each spill costs 15% of the mug, and that part cannot be earned back until tomorrow.
+- **Proposed:** spills never lower the barrel, and a moved task pours the same reduced amount into it.
+- **Proposed:** Proud of you shows when every task for today is done, even if moves or spills kept the mug from filling.
 
 ### Daily, weekly and monthly tasks
 
-- The list has Today, Week and Month tabs. Repeating tasks reset at the start of each period, and weeks start on Monday.
-- **Proposed:** a missed daily task does not pile up. The next day brings one fresh copy, and three misses in a row trigger the same decision.
-- **Proposed:** weekly tasks also appear in Today for the last 2 days of the week, and monthly ones for the last 5 days of the month.
+- The list has Today, Week and Month tabs. The Week tab shows the barrel and includes the daily tasks. Repeating tasks reset at the start of each period, and weeks start on Monday.
+- A missed daily task does not pile up. The next day brings one fresh copy, and three misses in a row trigger a decision.
+- Weekly tasks also appear in Today for the last 2 days of the week, and monthly ones for the last 5 days of the month.
 
 ### Calendar events
 
@@ -142,22 +151,24 @@ Version 1 is done when every check below passes on the owner’s Mac.
 
 | Area | Requirement | Check |
 | --- | --- | --- |
-| Window | Top-right, above other windows on every desktop. Can be dragged, and remembers its place. **Proposed:** avatar about 128 px wide | Switch desktops and restart: it is where it was left |
+| Window | Hidden until the cursor is pushed into the top-right corner, then shown above other windows, about 128 px wide | Try every desktop and a full-screen app: he appears each time, and hides again |
 | Window | Never takes keyboard focus unless clicked | Keep typing in another app while it wobbles: no letters are lost |
-| Window | Opens at login, and can be hidden with one click | Restart the Mac: it appears without help |
+| Window | Opens at login and waits out of sight | Restart the Mac: the corner works without opening anything |
+| Reminders | Comes out at 11 am, 2 pm and 5 pm on workdays, only if a decision is waiting | With nothing waiting, he stays hidden all day |
 | List | Click the avatar to open the list, Esc or a click outside to close | Both ways close it |
 | List | Order: decisions needed, pinned, oldest first, then new. Done tasks sink | Add a new task: it lands below the old ones |
-| Quick add | A shortcut (**Proposed:** Option+B, changeable) opens a one-line box from any app | “send report fri 5pm” saves with the right day and time |
+| Quick add | A shortcut (Option+B, changeable) opens a one-line box from any app | “send report fri 5pm” saves with the right day and time |
 | Quick add | The date found is shown before saving and can be removed | Remove it: the words stay in the task name |
 | Repeats | Daily, weekdays, weekly, monthly | A task for the 31st runs on the last day of shorter months |
 | Decisions | Do today, Move or Drop after 3 days, with undo for Drop | Undo brings the task back with its age |
 | Beer | Tick, untick, spill and new-day changes follow the rules above | Untick a task: the level returns to what it was |
+| Beer | The barrel fills with every finished task of the week, daily ones included | Move a task twice, then finish it: it pours half the normal amount |
 | Calendar | Reads today’s events only after permission is given. Never changes the calendar | Refuse permission: everything else still works |
 | New day | Resets correctly if the Mac was asleep at midnight or changed time zone | Sleep overnight: morning shows a fresh glass and no surprise spills |
 | Data | Saved on the Mac only, with an export to a file | Quit mid-edit: nothing saved is lost |
-| Battery | Animation stops when nothing is changing. **Proposed target:** under 1% CPU at rest | Watch Activity Monitor for 5 minutes |
+| Battery | Nothing animates while he is hidden, and he uses under 1% CPU at rest | Watch Activity Monitor for 5 minutes |
 | Access | Works by keyboard and VoiceOver, and respects Reduce Motion | Add, tick and drop a task without a mouse |
-| Avatar | **Proposed:** the face and beer level are readable at 128 px | Try light, dark and busy wallpapers: both are clear at a glance |
+| Avatar | His face and beer level are readable at 128 px | Try light, dark and busy wallpapers: both are clear at a glance |
 
 If the Mac is asleep or off at the 5 pm deadline, nothing spills that day.
 
@@ -177,6 +188,7 @@ The rest of the stack is **decided** too. It needs macOS 26 or newer:
 | Typed dates such as “fri 5pm” | Apple’s date detection, plus Beerbot’s own short forms | Works offline. The short forms need their own tests |
 | Avatar | Animations made in advance, with a still picture at rest | Realistic glass and beer take too long to draw live. He cannot be turned round by dragging |
 | Beer level | Each animation made twice, with an empty and a full mug, and blended by the app at the right height | Any level can be shown. This is untested, so it is tried first |
+| Corner trigger | AppKit cursor tracking | No extra apps needed. It must not clash with macOS Hot Corners, so it is part of the first test |
 
 Tauri and Electron were considered because one codebase could cover Mac and Windows. They were set aside once Windows became a separate, later decision.
 
@@ -184,7 +196,7 @@ Tauri and Electron were considered because one codebase could cover Mac and Wind
 
 **First step:** a throwaway test of the four riskiest parts, before the real build:
 
-1. The avatar floats with a see-through background and never steals focus.
+1. The avatar comes out when the cursor is pushed into the corner, floats with a see-through background and never steals focus.
 2. It animates smoothly and drops to near-zero CPU at rest.
 3. Google Calendar events can be read after permission is given.
 4. The beer in the mug can show any level while an animation plays.
@@ -193,13 +205,13 @@ If the animations use too much power, play them less often or at fewer frames pe
 
 ## Open questions
 
-- [ ] Are the rules marked Proposed right? Each one needs a yes or a change before the build plan.
+- [ ] Is the whole PRD approved, including the three rules still marked Proposed? The build plan starts after that.
 
 ## Risks
 
-- **The avatar gets ignored.** Movement stops being noticed after a while. If that happens within two weeks, try having the list open by itself once a day.
-- **Move becomes the new way to put things off.** The moved count makes it visible. A limit on moves is the next step if that is not enough.
-- **Tasks show up in a shared screen.** Version 1 has one-click hide. Hiding automatically during screen sharing needs testing, because it may not work reliably on recent macOS.
+- **He gets forgotten.** He is hidden most of the day, and forgetting to look is one of the problems he is meant to solve. If the list goes unopened for days within the first two weeks, have him come out once every morning too.
+- **Move becomes the new way to put things off.** Each move costs beer, and the moved count makes it visible. A limit on moves is the next step if that is not enough.
+- **He shows up in a shared screen.** He is hidden by default, but a reminder could bring him out during a call. The list itself never opens without a click. Staying hidden during screen sharing needs testing, because it may not work reliably on recent macOS.
 
 ## Later versions
 
