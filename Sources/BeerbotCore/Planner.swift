@@ -28,8 +28,8 @@ public enum Planner {
             case .daily, .weekdays:
                 return days.filter { $0 >= task.startsOn && isDue(task, on: $0) }.map { key(for: task, on: $0) }
             case .none, .weekly:
-                guard task.startsOn <= days[6] else { return [] }
                 let key = key(for: task, on: day)
+                guard task.startsOn <= days[6] || tickedOn(key) != nil else { return [] }
                 return isCurrent(tickedOn(key), from: monday, to: days[6]) ? [key] : []
             case .monthly:
                 let key = key(for: task, on: day)

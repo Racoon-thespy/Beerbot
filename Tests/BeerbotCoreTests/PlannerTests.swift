@@ -98,6 +98,12 @@ import Testing
         #expect(Planner.week([task], [], on: dec(28)).count == 1)
     }
 
+    @Test func taskTickedAheadOfItsWeekCountsThisWeek() {
+        let task = make(startsOn: dec(30))
+        let done = [Completion(key: Planner.key(for: task, on: dec(25)), day: dec(25), at: Date(timeIntervalSince1970: 0))]
+        #expect(Planner.week([task], done, on: dec(25)).map(\.isDone) == [true])
+    }
+
     @Test func openOneOffCarriesOver() {
         let task = make(startsOn: dec(23))
         #expect(inToday(task, dec(24)))

@@ -10,7 +10,9 @@ let package = Package(
     targets: [
         .target(name: "BeerbotCore"),
         .target(name: "BeerbotStore", dependencies: ["BeerbotCore", .product(name: "GRDB", package: "GRDB.swift")]),
+        .executableTarget(name: "Beerbot", dependencies: ["BeerbotCore", "BeerbotStore"]),
         .testTarget(name: "BeerbotCoreTests", dependencies: ["BeerbotCore"]),
         .testTarget(name: "BeerbotStoreTests", dependencies: ["BeerbotStore"]),
+        .testTarget(name: "BeerbotTests", dependencies: ["Beerbot"]),
     ]
 )
