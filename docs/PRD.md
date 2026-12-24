@@ -1,0 +1,204 @@
+# Beerbot PRD
+
+Last updated: 24 December 2026
+
+## Summary
+
+Beerbot is a small, smug, deadpan character who floats in the top-right corner of a Mac. The mug in his hand fills with beer as his owner finishes the day’s tasks. Clicking him opens a list of daily, weekly and monthly tasks. It is a personal tool for one person, with no account and no server.
+
+Version 1 is a native Mac app. Windows is decided after that, and would be a separate app.
+
+Rules marked **Proposed** are suggestions that have not been agreed yet. The requirement details are also a first draft to review.
+
+## Problem and goals
+
+Tasks slip in four ways, and each one has a matching answer in the product.
+
+| What goes wrong | What Beerbot does |
+| --- | --- |
+| Tasks never get written down | One shortcut opens a one-line box from any app |
+| The list never gets looked at | The avatar is always on screen and moves when something needs attention |
+| Tasks get seen and put off | After 3 days a task must be done, moved or dropped |
+| New tasks bury old ones | Old tasks climb, and new ones start below them |
+
+**Version 1 works if**, after two weeks of use:
+
+- it is still running every working day
+- no task is older than 3 days without a decision
+- adding a task takes under 5 seconds
+
+**Not in version 1:** shared lists, a phone app, sync, Jira, streaks, a focus timer.
+
+**It has failed if** it becomes one more thing to swipe away, or if adding tasks feels like a penalty.
+
+## How it works
+
+The beer level shows today’s progress, and old tasks force a decision before they can pile up.
+
+### Old tasks
+
+```mermaid
+flowchart LR
+    A["New task<br/>Fizzy, below old ones"] --> B["Going flat<br/>Climbs each day"]
+    B --> C["Day 3: decide<br/>Avatar asks"]
+    C --> D["Do today<br/>Pinned to the top"]
+    C --> E["Move<br/>Pick a new date"]
+    C --> F["Drop<br/>Gone, with undo"]
+    C -->|ignored| G["Beer spills<br/>Asked again tomorrow"]
+```
+
+- The avatar asks at 11 am and 2 pm. A decision still ignored at 5 pm spills beer. **Proposed:** once per task per day.
+- Weekends do not count towards the 3 days, and nothing spills on a Saturday or Sunday. A task added on Friday goes flat on Wednesday.
+- **Proposed:** a moved task shows how often it has moved, so repeated delays stay visible.
+
+### Beer level
+
+- Ticking a task pours beer. Finishing everything on today’s list fills the glass.
+- A spill lowers today’s level only. Tomorrow starts fresh.
+- **Proposed:** adding a task never lowers the beer. Otherwise writing tasks down would be punished, and forgetting to write them down is one of the problems.
+- **Proposed:** each spill costs 15% of the glass, and the glass cannot refill past that loss until tomorrow.
+
+### Daily, weekly and monthly tasks
+
+- The list has Today, Week and Month tabs. Repeating tasks reset at the start of each period, and weeks start on Monday.
+- **Proposed:** a missed daily task does not pile up. The next day brings one fresh copy, and three misses in a row trigger the same decision.
+- **Proposed:** weekly tasks also appear in Today for the last 2 days of the week, and monthly ones for the last 5 days of the month.
+
+### Calendar events
+
+- Today’s Google Calendar events appear greyed out under the tasks. Ticking one turns it into a task; it does not mark it done.
+- Ticking a repeating event is remembered, so it becomes a task every time.
+- Unticked events disappear when they end and never affect the beer.
+
+## Avatar and moods
+
+Beerbot is a glossy 3D character with a rounded, beer-coloured body, white gloves and a metal bottle cap for a hat. He holds a realistic glass mug of beer, and its level shows the day’s progress.
+
+The humour is ironic: he takes himself completely seriously, and his eyes, smile and gesture never quite match. The owner has approved the character and these six faces. The pictures are drafts, so the final versions will be cleaner.
+
+![Beerbot’s six approved faces: Slow sip, Trust me bro, Proud of you, Sure you will, Dead inside and I’m fine](images/faces.png)
+
+| Face | When it shows | What he does |
+| --- | --- | --- |
+| Slow sip | Normal state | Sips his beer and gives heavy side-eye over the glass |
+| Trust me bro | A task is ticked and beer pours in | Spreads a huge grin with nearly shut eyes, and points a finger-gun |
+| Proud of you | Every task for today is done | Closes his eyes with a hand on his chest, as if accepting an award |
+| Sure you will | A task is going flat | Raises one eyebrow, holds his chin and judges |
+| Dead inside | A decision or a timed task needs attention | Holds a perfect grin, empty eyes and a stiff thumbs-up |
+| I’m fine | Beer has spilled, until the next task is ticked | Forces a grin with one drooping eye and a single tear |
+
+Movement is silent. When the Mac’s Reduce Motion setting is on, the face changes but nothing wobbles or sloshes.
+
+## Patterns from Mobbin
+
+Finch is the best match for the whole product: a character paired with a short goal list. The nearest thing to a character living in a desktop corner is [Fabric](https://mobbin.com/screens/fefb76c6-f890-4088-8ebd-e2570f24aa5e), whose assistant has a small face in the toolbar and a larger one in a side panel. No result showed one floating over other apps.
+
+| Part of Beerbot | Seen in | What to use |
+| --- | --- | --- |
+| Avatar above the list | [Finch home](https://mobbin.com/screens/b5d29fad-9c88-43e0-9aa0-05b7602ab48d) | Character, one progress figure, then the list. Large tick targets on the right |
+| Level as progress | [Me+ water](https://mobbin.com/screens/4f159dcb-8bec-47de-9a06-d45e1a57bfe6) | The rising liquid is the chart, with the exact figure beside it. Beerbot shows “3 of 5” |
+| Tone after a spill | [Finch missed day](https://mobbin.com/screens/d6e7a7b1-4b61-40b1-8ff7-1c602badec85) | Kind words after a miss. Skip the paid streak repair |
+| Quick add | [Todoist add task](https://mobbin.com/screens/5f547870-4be5-4053-a5b7-d87ed2ceea45) | Highlight the date as it is typed and show it as a removable chip |
+| Old tasks | [Todoist Today](https://mobbin.com/screens/858c686b-66b3-4283-8f26-4a6f82b45b7b) | Overdue sits above today, with Reschedule beside it. Beerbot adds Do today and Drop per task |
+| Age of a task | [Attio tasks](https://mobbin.com/screens/16b2e7b2-da40-4dc2-a63b-139c3078c1d9) | “Due 4 days ago” in red reads faster than a date |
+| Repeat settings | [Finch repeat](https://mobbin.com/screens/594579b9-51bf-4298-8b3d-dee17cda9b80) | Plain choices: every day, every weekday, every week on Sat, every month on the 23rd |
+| Calendar beside tasks | [Evernote day view](https://mobbin.com/screens/ad6b83b8-577d-44dd-9402-d26f432e3f65) | Events and tasks look clearly different |
+| Finishing | [Asana celebration](https://mobbin.com/screens/5ece1e61-e9f8-4d2a-8181-77124be56450) | A brief surprise over the list. Keep it for a full glass, not every tick |
+
+### Avatar direction
+
+The direction comes from pictures the owner supplied: glossy 3D smileys with white gloves, one of them holding a beer. They match [EmotiGuy](https://knowyourmeme.com/memes/joe-emoji-emotiguy), a 3D character from 2005 that became the thumbs-up meme called [Picardía](https://knowyourmeme.com/memes/picardia-thumbs-up-emoji-man).
+
+| From the pictures | How Beerbot uses it |
+| --- | --- |
+| Total confidence for no reason | The attitude behind every face |
+| Glossy 3D and white gloves | The same finish, on his own body shape |
+| A mug held in the hand | The mug is the progress meter |
+| A plain round yellow head | Replaced by a pebble shape, a bottle cap and shaped brown eyebrows |
+
+The pictures set the attitude only. EmotiGuy belongs to someone else, so Beerbot must not be mistaken for him. Dead inside comes closest because of its thumbs-up; changing that gesture would add the most distance.
+
+### Material and reactions
+
+| Part of Beerbot | Seen in | What to use |
+| --- | --- | --- |
+| Liquid Glass list panel | [Apple TV player](https://mobbin.com/screens/3a7f3095-dba3-45a8-ae7f-e83dbe2e082b), [Weather](https://mobbin.com/screens/890bece5-a923-4a91-a371-41e37dc91d4a) | A soft tint, a thin bright edge and the background showing through |
+| Mood in very few lines | [Tiimo mood](https://mobbin.com/screens/99515af0-2583-4884-9ff1-26468280600f) | A face reads best when small if its eyes and mouth are few and large |
+| Ticking a task | [Finch goal flow](https://mobbin.com/flows/2d8a4c8a-20d1-4239-b528-c4fbd26742a7) | The character reacts and the bar fills together. Skip the extra reward screens |
+| Everything done | [BitePal](https://mobbin.com/screens/b72074d3-9a06-4b05-91ed-0c8d5b354b46) | One big pose for the whole day’s work. Beerbot’s is Proud of you |
+| Clearing old tasks | [Tiimo remaining tasks](https://mobbin.com/screens/f7678d38-0b0e-4451-a6fa-9b1952438e77) | A short list with one main button. Beerbot asks per task, so nothing is moved in bulk without a look |
+| Avatar and list together, small | [Me+ widgets](https://mobbin.com/screens/64d3a0fd-6639-4638-a576-ebb7cf2c3d93) | The mascot and the tasks sit side by side and stay readable |
+| Making it personal (later) | [Tolan colours](https://mobbin.com/screens/0348dcff-34ce-468d-8781-595a41d22844) | A few colour choices with a live preview. For Beerbot these could be beer types |
+
+Two things to avoid: long task forms such as [Evernote’s](https://mobbin.com/screens/78c71a8d-1499-4286-a499-07f0d02d7e2b), and full scenery behind the character, which was already rejected as too much.
+
+These screens are references only. The artwork belongs to those apps, so Beerbot’s avatar, icons and animations are made from scratch.
+
+## Version 1 requirements
+
+Version 1 is done when every check below passes on the owner’s Mac.
+
+| Area | Requirement | Check |
+| --- | --- | --- |
+| Window | Top-right, above other windows on every desktop. Can be dragged, and remembers its place. **Proposed:** avatar about 128 px wide | Switch desktops and restart: it is where it was left |
+| Window | Never takes keyboard focus unless clicked | Keep typing in another app while it wobbles: no letters are lost |
+| Window | Opens at login, and can be hidden with one click | Restart the Mac: it appears without help |
+| List | Click the avatar to open the list, Esc or a click outside to close | Both ways close it |
+| List | Order: decisions needed, pinned, oldest first, then new. Done tasks sink | Add a new task: it lands below the old ones |
+| Quick add | A shortcut (**Proposed:** Option+B, changeable) opens a one-line box from any app | “send report fri 5pm” saves with the right day and time |
+| Quick add | The date found is shown before saving and can be removed | Remove it: the words stay in the task name |
+| Repeats | Daily, weekdays, weekly, monthly | A task for the 31st runs on the last day of shorter months |
+| Decisions | Do today, Move or Drop after 3 days, with undo for Drop | Undo brings the task back with its age |
+| Beer | Tick, untick, spill and new-day changes follow the rules above | Untick a task: the level returns to what it was |
+| Calendar | Reads today’s events only after permission is given. Never changes the calendar | Refuse permission: everything else still works |
+| New day | Resets correctly if the Mac was asleep at midnight or changed time zone | Sleep overnight: morning shows a fresh glass and no surprise spills |
+| Data | Saved on the Mac only, with an export to a file | Quit mid-edit: nothing saved is lost |
+| Battery | Animation stops when nothing is changing. **Proposed target:** under 1% CPU at rest | Watch Activity Monitor for 5 minutes |
+| Access | Works by keyboard and VoiceOver, and respects Reduce Motion | Add, tick and drop a task without a mouse |
+| Avatar | **Proposed:** the face and beer level are readable at 128 px | Try light, dark and busy wallpapers: both are clear at a glance |
+
+If the Mac is asleep or off at the 5 pm deadline, nothing spills that day.
+
+## How to build it
+
+**Decided: a native Mac app in Swift.** Windows is left for later, so version 1 can use what macOS already offers: Liquid Glass panels, global shortcuts and opening at login.
+
+The choices inside the app are **proposed**:
+
+| Part | Built with | Why |
+| --- | --- | --- |
+| Floating window and list | Swift and SwiftUI | Apple’s own Liquid Glass on the list panel, and full control over focus |
+| Avatar | Animations made in advance and played by the app, with a still picture at rest | Realistic glass and beer take too long to draw live. The app still has to show any beer level, which the first test must prove. He cannot be turned round by dragging |
+| Tasks | SQLite, one file on the Mac | Reliable, and easy to export |
+| Typed dates such as “fri 5pm” | Apple’s date detection, plus Beerbot’s own short forms | Works offline. The short forms need their own tests |
+
+Tauri and Electron were considered because one codebase could cover Mac and Windows. They were set aside once Windows became a separate, later decision.
+
+**Calendar:** the owner uses Google Calendar. **Proposed:** add that Google account to the Mac once, in System Settings, and let Beerbot read events through the Mac’s own calendar access. Beerbot then needs no Google sign-in of its own. If the account cannot be added, the fallback is connecting to Google directly, which needs a sign-in and more building.
+
+**First step:** a throwaway test of the four riskiest parts, before the real build:
+
+1. The avatar floats with a see-through background and never steals focus.
+2. It animates smoothly and drops to near-zero CPU at rest.
+3. Google Calendar events can be read after permission is given.
+4. The beer in the mug can show any level while an animation plays.
+
+If the animations use too much power, play them less often or at fewer frames per second.
+
+## Open questions
+
+- [ ] Does he move the right way? One test animation, for ticking a task, is being made before the other five.
+
+## Risks
+
+- **The avatar gets ignored.** Movement stops being noticed after a while. If that happens within two weeks, try having the list open by itself once a day.
+- **Move becomes the new way to put things off.** The moved count makes it visible. A limit on moves is the next step if that is not enough.
+- **Tasks show up in a shared screen.** Version 1 has one-click hide. Hiding automatically during screen sharing needs testing, because it may not work reliably on recent macOS.
+
+## Later versions
+
+1. Windows, as a separate app, if still wanted
+2. Automatic hiding during screen sharing
+3. Turning selected text from Slack or mail into a task
+4. Weekly summary, streaks and a focus timer
+5. Jira tasks and sync between computers
