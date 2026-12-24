@@ -8,7 +8,7 @@ Beerbot is a small, smug, deadpan character who hides in the top-right corner of
 
 Version 1 is a native Mac app. Windows is decided after that, and would be a separate app.
 
-Rules marked **Proposed** are suggestions that have not been agreed yet. The requirement details are also a first draft to review.
+The owner approved this document on 25 December 2026. The wording used inside the app will be written later.
 
 ## Problem and goals
 
@@ -39,7 +39,7 @@ The beer level shows today’s progress, and old tasks force a decision before t
 
 - He is hidden by default. Pushing the cursor into the top-right corner of the screen brings him out, and clicking him opens the list.
 - He also comes out silently for a few seconds when a decision is due or beer is about to spill. That is at most three times on a workday, and never when nothing is waiting.
-- **Proposed:** if he is not clicked, he hides again about 3 seconds after the cursor leaves him.
+- If he is not clicked, he hides again about 3 seconds after the cursor leaves him.
 
 ### Old tasks
 
@@ -64,14 +64,14 @@ flowchart LR
 - A spill lowers today’s level only. Tomorrow starts fresh.
 - Adding a task never lowers the beer. The tasks still to do pour a little less each instead.
 - Each spill costs 15% of the mug, and that part cannot be earned back until tomorrow.
-- **Proposed:** spills never lower the barrel, and a moved task pours the same reduced amount into it.
-- **Proposed:** Proud of you shows when every task for today is done, even if moves or spills kept the mug from filling.
+- Spills never lower the barrel, and a moved task pours the same reduced amount into it.
+- Proud of you shows when every task for today is done, even if moves or spills kept the mug from filling.
 
 ### Daily, weekly and monthly tasks
 
 - The list has Today, Week and Month tabs. The Week tab shows the barrel and includes the daily tasks. Repeating tasks reset at the start of each period, and weeks start on Monday.
 - A missed daily task does not pile up. The next day brings one fresh copy, and three misses in a row trigger a decision.
-- Weekly tasks also appear in Today for the last 2 days of the week, and monthly ones for the last 5 days of the month.
+- Weekly tasks also appear in Today from Thursday until they are done or the week ends. Monthly ones appear for the last 5 days of the month.
 
 ### Calendar events
 
@@ -205,7 +205,7 @@ If the animations use too much power, play them less often or at fewer frames pe
 
 ## Open questions
 
-- [ ] Is the whole PRD approved, including the three rules still marked Proposed? The build plan starts after that.
+- [ ] What does Beerbot say, and what do the labels and reminders say? To be written with the owner before version 1 is finished.
 
 ## Risks
 
