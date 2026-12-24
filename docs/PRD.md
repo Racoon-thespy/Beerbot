@@ -163,18 +163,22 @@ If the Mac is asleep or off at the 5 pm deadline, nothing spills that day.
 
 **Decided: a native Mac app in Swift.** Windows is left for later, so version 1 can use what macOS already offers: Liquid Glass panels, global shortcuts and opening at login.
 
-The choices inside the app are **proposed**:
+The rest of the stack is **decided** too. It needs macOS 26 or newer:
 
 | Part | Built with | Why |
 | --- | --- | --- |
-| Floating window and list | Swift and SwiftUI | Apple’s own Liquid Glass on the list panel, and full control over focus |
-| Avatar | Animations made in advance and played by the app, with a still picture at rest | Realistic glass and beer take too long to draw live. The app still has to show any beer level, which the first test must prove. He cannot be turned round by dragging |
-| Tasks | SQLite, one file on the Mac | Reliable, and easy to export |
+| Floating window | AppKit | Stays above other apps without taking keyboard focus |
+| List and quick add | SwiftUI | Apple’s own Liquid Glass on the list panel |
+| Tasks | SQLite through the GRDB library, one file on the Mac | Reliable, and easy to export |
+| Google Calendar | Apple’s EventKit | Uses the Google account already added to the Mac, so Beerbot needs no sign-in of its own |
+| Shortcut and opening at login | Built into macOS | No extra apps needed |
 | Typed dates such as “fri 5pm” | Apple’s date detection, plus Beerbot’s own short forms | Works offline. The short forms need their own tests |
+| Avatar | Animations made in advance, with a still picture at rest | Realistic glass and beer take too long to draw live. He cannot be turned round by dragging |
+| Beer level | Each animation made twice, with an empty and a full mug, and blended by the app at the right height | Any level can be shown. This is untested, so it is tried first |
 
 Tauri and Electron were considered because one codebase could cover Mac and Windows. They were set aside once Windows became a separate, later decision.
 
-**Calendar:** the owner uses Google Calendar. **Proposed:** add that Google account to the Mac once, in System Settings, and let Beerbot read events through the Mac’s own calendar access. Beerbot then needs no Google sign-in of its own. If the account cannot be added, the fallback is connecting to Google directly, which needs a sign-in and more building.
+**Calendar:** the owner has added the Google account to the Mac in System Settings, but reading its events has not been tested. If that fails, the fallback is connecting to Google directly, which needs a sign-in and more building.
 
 **First step:** a throwaway test of the four riskiest parts, before the real build:
 

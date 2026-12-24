@@ -11,7 +11,7 @@ Design stage. There is no app to run yet.
 - [x] Product rules drafted
 - [x] Character and six faces approved
 - [ ] Movement approved
-- [ ] Tech stack finalised
+- [x] Tech stack finalised
 - [ ] Version 1 built
 
 Version 1 will be a native Mac app in Swift. Windows may follow later as a separate app.
