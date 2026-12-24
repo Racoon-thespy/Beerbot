@@ -1,6 +1,6 @@
 # Beerbot PRD
 
-Last updated: 24 December 2026
+Last updated: 25 December 2026
 
 ## Summary
 
@@ -86,6 +86,8 @@ The humour is ironic: he takes himself completely seriously, and his eyes, smile
 | Sure you will | A task is going flat | Raises one eyebrow, holds his chin and judges |
 | Dead inside | A decision or a timed task needs attention | Holds a perfect grin, empty eyes and a stiff thumbs-up |
 | I’m fine | Beer has spilled, until the next task is ticked | Forces a grin with one drooping eye and a single tear |
+
+The movement style is approved, using the reaction to a ticked task: a blank stare, a grin that creeps up and stalls halfway, then a long freeze before he goes back to his beer. The whole reaction lasts about 6 seconds. The other five faces will follow the same slow, deadpan style.
 
 Movement is silent. When the Mac’s Reduce Motion setting is on, the face changes but nothing wobbles or sloshes.
 
@@ -191,7 +193,7 @@ If the animations use too much power, play them less often or at fewer frames pe
 
 ## Open questions
 
-- [ ] Does he move the right way? One test animation, for ticking a task, is being made before the other five.
+- [ ] Are the rules marked Proposed right? Each one needs a yes or a change before the build plan.
 
 ## Risks
 

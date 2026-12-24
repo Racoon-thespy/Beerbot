@@ -10,7 +10,7 @@ Design stage. There is no app to run yet.
 
 - [x] Product rules drafted
 - [x] Character and six faces approved
-- [ ] Movement approved
+- [x] Movement style approved
 - [x] Tech stack finalised
 - [ ] Version 1 built
 
