@@ -1,20 +1,22 @@
 # Beerbot
 
-A small, smug, deadpan character who hides in the top-right corner of your Mac and keeps track of your daily, weekly and monthly tasks. Push your cursor into the corner and he comes out. Finish tasks and his mug fills for the day, along with a barrel for the week. Ignore old ones and beer spills.
+A small, smug, deadpan character who hides in the top-right corner of your Mac and keeps track of your daily, weekly and monthly tasks. Push your cursor into the corner and he comes out. His mug starts full each morning. Finish a task and he drinks some of it, and that beer runs into a barrel for the week. Ignore old tasks and beer spills.
 
-![Beerbot's six faces](docs/images/faces.png)
+![Early drafts of Beerbot's faces](docs/images/faces.png)
 
 ## Status
 
-Design stage. There is no app to run yet.
+In progress. The app runs on the author's Mac with draft animations. They are not in this repository yet, so a fresh copy will not run properly.
 
 - [x] Product rules approved
-- [x] Character and six faces approved
-- [x] Movement style approved
+- [x] Character approved
+- [x] List design and drinking animation approved
 - [x] Tech stack finalised
 - [x] Build plan written
-- [ ] Risky parts tested
-- [ ] Version 1 built
+- [x] Main features built
+- [ ] Final animations
+- [ ] In-app wording
+- [ ] Version 1 tested and finished
 
 Version 1 will be a native Mac app in Swift. Windows may follow later as a separate app.
 
