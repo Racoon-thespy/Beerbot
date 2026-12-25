@@ -29,11 +29,26 @@ enum BeerbotApp {
             model = try AppModel(store: store, now: Date.init, timeZone: { .current }, calendar: MacCalendar())
             clock = Clock(model: model, store: store)
         } catch {
-            NSAlert(error: error).runModal()
-            NSApp.terminate(nil)
-            return
+            return giveUp(error)
         }
-        avatar = AvatarController(content: Self.placeholder())
+        Task {
+            do {
+                try await start(AvatarView.load(from: Bundle.main.resourceURL!.appending(path: "Clips")))
+            } catch {
+                giveUp(error)
+            }
+        }
+    }
+
+    private func giveUp(_ error: any Error) {
+        NSAlert(error: error).runModal()
+        NSApp.terminate(nil)
+    }
+
+    private func start(_ face: AvatarView) {
+        avatar = AvatarController(content: face)
+        avatar.onVisibilityChange = { face.setOut($0) }
+        followModel(with: face)
         corner = CornerWatcher(
             onHit: { [weak self] in self?.avatar.comeOut(on: $0, for: .corner) },
             onLeave: { [weak self] in self?.avatar.cursorLeftCorner() })
@@ -63,6 +78,17 @@ enum BeerbotApp {
         LoginItem.turnOnFirstTime(store: store)
     }
 
+    /// Passes every change on to him.
+    private func followModel(with face: AvatarView) {
+        let model = model!
+        Task { [weak self] in
+            for await now in Observations({ (mood: model.mood, reaction: model.reaction, level: model.mugLevel) }) {
+                face.update(resting: now.mood, reaction: now.reaction, level: now.level)
+                self?.avatar.levelText = now.level.formatted(.percent.precision(.fractionLength(0)))
+            }
+        }
+    }
+
     private func useShortcut(_ shortcut: Shortcut) throws {
         try hotKey.register(shortcut) { [weak self] in self?.quickAdd.toggle() }
     }
@@ -84,13 +110,5 @@ enum BeerbotApp {
             ?? URL.applicationSupportDirectory.appending(path: "Beerbot")
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         return folder.appending(path: "beerbot.sqlite").path
-    }
-
-    private static func placeholder() -> NSView {
-        let image = NSImage(systemSymbolName: "mug.fill", accessibilityDescription: Copy.avatarLabel)!
-        let view = NSImageView(image: image)
-        view.symbolConfiguration = .init(pointSize: 72, weight: .regular)
-        view.contentTintColor = .systemOrange
-        return view
     }
 }

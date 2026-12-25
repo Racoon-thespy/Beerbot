@@ -35,6 +35,14 @@ final class HoverView: NSView {
     override func mouseEntered(with event: NSEvent) { onEnter() }
     override func mouseExited(with event: NSEvent) { onExit() }
     override func mouseDown(with event: NSEvent) { onClick() }
+
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .button }
+    override func accessibilityLabel() -> String? { Copy.avatarLabel }
+    override func accessibilityPerformPress() -> Bool {
+        onClick()
+        return true
+    }
 }
 
 enum ComeOutReason {
@@ -52,6 +60,11 @@ enum ComeOutReason {
     /// Keeps him out, for example while the list is open.
     var isHeld = false {
         didSet { if oldValue && !isHeld { hideSoon(after: 3) } }
+    }
+
+    /// Read out by VoiceOver.
+    var levelText = "" {
+        didSet { panel.contentView?.setAccessibilityValue(levelText) }
     }
 
     private(set) var isOut = false
