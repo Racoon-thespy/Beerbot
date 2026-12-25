@@ -2,7 +2,7 @@ import CoreVideo
 import Metal
 import QuartzCore
 
-/// Draws one frame with the beer at any level, from a picture with an empty mug and one with a full mug.
+/// Draws one frame with any amount of beer in his mug and in the barrel, from a picture with both empty and one with both full.
 @MainActor final class BeerRenderer {
     let device: any MTLDevice
     private let queue: any MTLCommandQueue
@@ -13,15 +13,39 @@ import QuartzCore
         case noGraphics
     }
 
+    struct Scene {
+        var mug: Surface
+        var barrel: Surface
+        var split: Int
+        var mugLevel: Double
+        var barrelLevel: Double
+    }
+
     private struct Uniforms {
+        var barrel: Beer
+        var mug: Beer
+        var size: SIMD2<Float>
+        var split: Float
+    }
+
+    private struct Beer {
         var surface: SIMD2<Float>
-        /// From the full mug's surface to this one. The foam is taken from there.
+        /// From the surface when full to this one. The foam is taken from there.
         var shift: SIMD2<Float>
         var slope: Float
         var unit: Float
         var level: Float
-        var size: Float
         var isTipped: Float
+
+        init(_ surface: Surface, level: Double) {
+            let point = surface.point(at: level)
+            self.surface = [Float(point.x), Float(point.y)]
+            shift = [Float(surface.full.x - point.x) * 1.02, Float(surface.full.y - point.y) * 1.02]
+            slope = Float(surface.slope)
+            unit = Float(surface.unit)
+            self.level = Float(level)
+            isTipped = surface.isTipped ? 1 : 0
+        }
     }
 
     init() throws {
@@ -52,20 +76,17 @@ import QuartzCore
             bytesPerRow: CVPixelBufferGetBytesPerRow(image))
     }
 
-    func draw(_ surface: Surface, level: Double, on layer: CAMetalLayer) {
-        guard let drawable = layer.nextDrawable(), let commands = encode(surface, level: level, to: drawable.texture) else { return }
+    func draw(_ scene: Scene, on layer: CAMetalLayer) {
+        guard let drawable = layer.nextDrawable(), let commands = encode(scene, to: drawable.texture) else { return }
         commands.present(drawable)
         commands.commit()
     }
 
-    func encode(_ surface: Surface, level: Double, to target: any MTLTexture) -> (any MTLCommandBuffer)? {
+    func encode(_ scene: Scene, to target: any MTLTexture) -> (any MTLCommandBuffer)? {
         guard let texture else { return nil }
-        let point = surface.point(at: level)
         var uniforms = Uniforms(
-            surface: [Float(point.x), Float(point.y)],
-            shift: [Float(surface.full.x - point.x) * 1.02, Float(surface.full.y - point.y) * 1.02],
-            slope: Float(surface.slope), unit: Float(surface.unit), level: Float(level), size: Float(texture.height),
-            isTipped: surface.isTipped ? 1 : 0)
+            barrel: Beer(scene.barrel, level: scene.barrelLevel), mug: Beer(scene.mug, level: scene.mugLevel),
+            size: [Float(texture.width / 3), Float(texture.height)], split: Float(scene.split))
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = target
         pass.colorAttachments[0].loadAction = .clear
@@ -85,7 +106,8 @@ import QuartzCore
     #include <metal_stdlib>
     using namespace metal;
     struct Position { float4 at [[position]]; };
-    struct Uniforms { float2 surface, shift; float slope, unit, level, size, isTipped; };
+    struct Beer { float2 surface, shift; float slope, unit, level, isTipped; };
+    struct Uniforms { Beer barrel, mug; float2 size; float split; };
 
     vertex Position cover(uint i [[vertex_id]]) {
       float2 q = float2((i << 1) & 2, i & 2);
@@ -94,32 +116,35 @@ import QuartzCore
 
     fragment float4 beer(Position in [[stage_in]], constant Uniforms& u [[buffer(0)]], texture2d<float> film [[texture(0)]]) {
       constexpr sampler s(coord::pixel, filter::linear, address::clamp_to_edge);
-      float2 toFull = float2(u.size, 0), toMask = float2(2 * u.size, 0), p = in.at.xy;
+      float2 toFull = float2(u.size.x, 0), toMask = float2(2 * u.size.x, 0), p = in.at.xy;
+      constant Beer& b = p.x < u.split ? u.barrel : u.mug;
       float4 empty = film.sample(s, p), full = film.sample(s, p + toFull);
-      float mug = film.sample(s, p + toMask).r;
-      if (u.isTipped > 0) return mix(empty, full, u.level);
+      float glass = film.sample(s, p + toMask).r;
+      if (b.isTipped > 0 && glass > 0) return mix(empty, full, b.level);
 
-      // Outside the mug only the light through the beer changes.
-      float4 color = mix(empty, full, pow(u.level, .4));
-      if (mug <= 0) return color;
+      // Outside the mug and the barrel only the light through the beer changes.
+      float nearMug = smoothstep(u.split - .05 * u.size.x, u.split + .05 * u.size.x, p.x);
+      float4 color = mix(empty, full, pow(mix(u.barrel.level, u.mug.level, nearMug), .4));
+      if (glass <= 0) return color;
 
-      // Inside it, everything below the surface comes from the full mug.
+      // Inside, everything below the surface comes from the full picture.
       float2 at = p - .5;
-      float line = u.surface.y + .05 * u.unit + u.slope * (at.x - u.surface.x);
-      float soft = 1.2 * u.size / 384;
+      float line = b.surface.y + .05 * b.unit + b.slope * (at.x - b.surface.x);
+      float soft = 1.2 * u.size.y / 384;
       float4 inside = mix(empty, full, smoothstep(-soft, soft, at.y - line));
 
-      // The foam is lifted off the full mug and put down on the new surface.
-      float height = (line - at.y) / u.unit;
+      // The foam is lifted off the full picture and put down on the new surface.
+      float height = (line - at.y) / b.unit;
       if (height > -.05 && height < .29) {
-        float2 q = clamp(p + u.shift, float2(.5), float2(u.size - .5));
-        float4 foam = film.sample(s, q + toFull), glass = film.sample(s, q);
-        float4 change = abs(foam - glass);
+        float2 q = clamp(p + b.shift, float2(.5), u.size - .5);
+        float4 foam = film.sample(s, q + toFull), bare = film.sample(s, q);
+        float4 change = abs(foam - bare);
         float amount = max(max(change.x, change.y), max(change.z, change.w)) * 255;
         inside = mix(inside, foam, smoothstep(6., 34., amount) * smoothstep(-.03, .02, height)
           * (1 - smoothstep(.22, .27, height)) * film.sample(s, q + toMask).r);
       }
-      return mix(color, inside, mug);
+      // The last of the foam goes with the last of the beer.
+      return mix(color, mix(empty, inside, smoothstep(0., .04, b.level)), glass);
     }
     """
 }

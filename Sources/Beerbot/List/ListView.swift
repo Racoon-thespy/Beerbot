@@ -3,7 +3,6 @@ import SwiftUI
 
 struct ListView: View {
     @Bindable var state: ListState
-    let barrel: Clip
     let place: ListGeometry
     let onNewTask: () -> Void
     let onSettings: () -> Void
@@ -16,12 +15,6 @@ struct ListView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            BarrelView(art: barrel, level: state.app.barrelLevel)
-                .frame(width: ListGeometry.barrel, height: ListGeometry.barrel)
-                .padding(.bottom, -5)
-                .padding(.leading, 40)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .zIndex(2)
             Shelf().zIndex(1)
             bill.padding(.horizontal, 9)
             Spacer(minLength: 0)

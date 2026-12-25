@@ -85,6 +85,54 @@ import Testing
     }
 }
 
+@Suite struct LevelPourTests {
+    @Test func theFilmDecidesWhenTheBeerMoves() {
+        var level = LevelRise(1)
+        level.target = 0.8
+        level.pour()
+        #expect(level.shown == 1)
+        level.follow(0.5)
+        #expect(abs(level.shown - 0.9) < 0.0001)
+        level.advance(by: 10)
+        #expect(abs(level.shown - 0.9) < 0.0001) // time alone changes nothing
+        level.follow(1)
+        level.endPour()
+        #expect(abs(level.shown - 0.8) < 0.0001 && !level.isMoving)
+    }
+
+    @Test func aTickDuringTheDrinkWaitsForTheNextOne() {
+        var level = LevelRise(0)
+        level.target = 0.2
+        level.pour()
+        level.target = 0.4
+        level.follow(1)
+        #expect(abs(level.shown - 0.2) < 0.0001)
+        level.pour()
+        level.follow(1)
+        level.endPour()
+        #expect(abs(level.shown - 0.4) < 0.0001)
+    }
+
+    @Test func sloshingNeverLeavesTheBarrel() {
+        var level = LevelRise(0.9)
+        level.target = 1
+        level.pour()
+        level.follow(1.3)
+        #expect(level.shown == 1)
+    }
+
+    @Test func anInterruptedDrinkStillReachesItsLevel() {
+        var level = LevelRise(1)
+        level.target = 0.5
+        level.pour()
+        level.follow(0.4)
+        level.endPour()
+        #expect(level.isMoving)
+        level.advance(by: 1)
+        #expect(level.shown == 0.5)
+    }
+}
+
 @Suite struct LevelRiseTests {
     @Test func risesInHalfASecond() {
         var level = LevelRise(0.2)

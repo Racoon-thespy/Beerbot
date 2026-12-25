@@ -44,11 +44,11 @@ import Testing
     }
 
     @Test func panelHangsUnderHisFeetAndGrowsOutOfHim() {
-        let him = CGRect(x: 1262, y: 694, width: 170, height: 170)
+        let him = CGRect(x: 1092, y: 694, width: 340, height: 170)
         let place = ListGeometry(avatar: him)
         #expect(place.frame.maxX == him.maxX)
         #expect(place.shelfTop > him.minY && place.shelfTop < him.midY)
-        #expect(place.origin.x > 0.5 && place.origin.x < 1)
+        #expect(place.origin.x > 0.6 && place.origin.x < 1) // under him, not under the barrel
         // Measured from the top of the panel, so his feet are at the shelf.
         #expect(abs(place.frame.maxY - place.origin.y * place.frame.height - place.shelfTop) < 0.001)
     }

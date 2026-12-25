@@ -80,26 +80,29 @@ struct Performance {
     }
 }
 
-/// The beer moves to a new level in half a second.
+/// The beer moves to a new level in half a second, or in step with the film while he drinks.
 struct LevelRise {
     private(set) var shown: Double
     var target: Double {
         didSet {
-            guard target != oldValue else { return }
-            from = shown
-            elapsed = 0
+            guard target != oldValue, !isPouring else { return }
+            restart()
         }
     }
     private var from: Double
+    /// Where the drink that is playing ends. A tick during it is for the next one.
+    private var goal: Double
     private var elapsed = 0.0
+    private var isPouring = false
     private static let duration = 0.5
 
-    var isMoving: Bool { shown != target }
+    var isMoving: Bool { !isPouring && shown != target }
 
     init(_ level: Double) {
         shown = level
         target = level
         from = level
+        goal = level
     }
 
     mutating func advance(by seconds: Double) {
@@ -107,5 +110,30 @@ struct LevelRise {
         elapsed += seconds
         let part = min(elapsed / Self.duration, 1)
         shown = part == 1 ? target : from + (target - from) * (1 - (1 - part) * (1 - part))
+    }
+
+    /// A drink starts. From here the film says how far the beer is.
+    mutating func pour() {
+        isPouring = true
+        from = shown
+        goal = target
+    }
+
+    /// `part` can go a little over 1, when the beer sloshes.
+    mutating func follow(_ part: Double) {
+        guard isPouring else { return }
+        shown = min(max(from + (goal - from) * part, 0), 1)
+    }
+
+    mutating func endPour() {
+        guard isPouring else { return }
+        isPouring = false
+        if abs(shown - target) < 0.0001 { shown = target }
+        restart()
+    }
+
+    private mutating func restart() {
+        from = shown
+        elapsed = 0
     }
 }

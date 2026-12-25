@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 /// See-through, above everything, and never takes the keyboard.
 final class AvatarPanel: NSPanel {
@@ -52,11 +53,11 @@ enum ComeOutReason {
 
 /// Brings him out and puts him away again.
 @MainActor final class AvatarController {
-    static let size = CGSize(width: 128, height: 128)
+    static let size = CGSize(width: 256, height: 128)
     /// While the list is open.
-    static let largeSize = CGSize(width: 170, height: 170)
-    /// From the bottom of the picture up to where he stands.
-    nonisolated static let feet = 0.2
+    static let largeSize = CGSize(width: 340, height: 170)
+    /// Where he stands in the picture, from its bottom left. The barrel is on his left.
+    nonisolated static let feet = UnitPoint(x: 0.75, y: 0.12)
 
     /// Told when he appears and when he is gone, so that nothing animates while hidden.
     var onVisibilityChange: (Bool) -> Void = { _ in }

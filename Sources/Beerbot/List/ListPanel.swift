@@ -3,8 +3,7 @@ import SwiftUI
 
 /// Where the panel goes, and the point in it that it grows out of.
 struct ListGeometry {
-    static let size = CGSize(width: 370, height: 720)
-    static let barrel = 100.0
+    static let size = CGSize(width: 370, height: 625)
     /// Longer lists scroll.
     static let longestList = 420.0
 
@@ -13,11 +12,9 @@ struct ListGeometry {
     let origin: UnitPoint
 
     init(avatar: CGRect) {
-        shelfTop = avatar.minY + avatar.height * AvatarController.feet
-        // The barrel sinks a little into the shelf, as he does.
-        let top = shelfTop + Self.barrel - 5
-        frame = CGRect(x: avatar.maxX - Self.size.width, y: top - Self.size.height, width: Self.size.width, height: Self.size.height)
-        origin = UnitPoint(x: (avatar.midX - frame.minX) / frame.width, y: (frame.maxY - shelfTop) / frame.height)
+        shelfTop = avatar.minY + avatar.height * AvatarController.feet.y
+        frame = CGRect(x: avatar.maxX - Self.size.width, y: shelfTop - Self.size.height, width: Self.size.width, height: Self.size.height)
+        origin = UnitPoint(x: (avatar.minX + avatar.width * AvatarController.feet.x - frame.minX) / frame.width, y: 0)
     }
 }
 
@@ -30,14 +27,12 @@ struct ListGeometry {
     var onSettings: () -> Void = {}
     var onVisibilityChange: (Bool) -> Void = { _ in }
 
-    private let barrel: Clip
     private var outsideClicks: Any?
     private var isOpen = false
 
     override var canBecomeKey: Bool { true }
 
-    init(app: AppModel, barrel: Clip) {
-        self.barrel = barrel
+    init(app: AppModel) {
         state = ListState(app: app)
         super.init(
             contentRect: NSRect(origin: .zero, size: ListGeometry.size), styleMask: [.borderless, .nonactivatingPanel],
@@ -60,7 +55,6 @@ struct ListGeometry {
         let place = ListGeometry(avatar: avatar)
         contentView = NSHostingView(rootView: ListView(
             state: state,
-            barrel: barrel,
             place: place,
             onNewTask: { [weak self] in self?.onNewTask() },
             onSettings: { [weak self] in self?.onSettings() },

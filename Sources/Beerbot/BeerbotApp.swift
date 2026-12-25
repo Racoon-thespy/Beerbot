@@ -34,7 +34,7 @@ enum BeerbotApp {
         Task {
             do {
                 let clips = Bundle.main.resourceURL!.appending(path: "Clips")
-                try await start(AvatarView.load(from: clips), barrel: Clip(named: "barrel", in: clips))
+                try await start(AvatarView.load(from: clips))
             } catch {
                 giveUp(error)
             }
@@ -46,7 +46,7 @@ enum BeerbotApp {
         NSApp.terminate(nil)
     }
 
-    private func start(_ face: AvatarView, barrel: Clip) {
+    private func start(_ face: AvatarView) {
         avatar = AvatarController(content: face)
         avatar.onVisibilityChange = { face.setOut($0) }
         followModel(with: face)
@@ -62,7 +62,7 @@ enum BeerbotApp {
         quickAdd = QuickAddPanel(app: model)
         // A new task can have a time of its own to wake up for.
         quickAdd.model.onSaved = { [weak self] in self?.clock.run() }
-        list = ListPanel(app: model, barrel: barrel)
+        list = ListPanel(app: model)
         list.onNewTask = { [weak self] in self?.quickAdd.toggle() }
         list.onSettings = { [weak self] in self?.showSettings() }
         list.onVisibilityChange = { [weak self] in
@@ -86,9 +86,9 @@ enum BeerbotApp {
     private func followModel(with face: AvatarView) {
         let model = model!
         Task { [weak self] in
-            for await now in Observations({ (mood: model.mood, drinks: model.drinks, level: model.mugLevel) }) {
-                face.update(resting: now.mood, drinks: now.drinks, level: now.level)
-                self?.avatar.levelText = now.level.formatted(.percent.precision(.fractionLength(0)))
+            for await now in Observations({ (mood: model.mood, drinks: model.drinks, mug: model.mugLevel, barrel: model.barrelLevel) }) {
+                face.update(resting: now.mood, drinks: now.drinks, mug: now.mug, barrel: now.barrel)
+                self?.avatar.levelText = now.mug.formatted(.percent.precision(.fractionLength(0)))
             }
         }
     }

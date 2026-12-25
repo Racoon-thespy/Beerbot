@@ -10,7 +10,7 @@ struct Surface: Codable {
     var slope: Double
     /// Pixels for one unit of the 3D scene.
     var unit: Double
-    /// The mug is on its side, so there is no level to draw.
+    /// Tipped so far that one straight line cannot show the level.
     var isTipped: Bool
 
     func point(at level: Double) -> CGPoint {
@@ -20,17 +20,24 @@ struct Surface: Codable {
 
 struct ClipManifest: Codable {
     var fps: Int
-    /// Width and height of one frame. The film is three frames wide: empty mug, full mug, mug mask.
-    var size: Int
+    /// The size of one frame. The film is three frames wide: all empty, all full, and a mask of the insides.
+    var width: Int
+    var height: Int
+    /// The barrel is left of this, and his mug right of it.
+    var split: Int
     var hold: Range<Int>?
     /// Shown instead of the film when Reduce Motion is on.
     var stillFrame: Int
-    var surfaces: [Surface]
+    var mug: [Surface]
+    var barrel: [Surface]
+    /// How much of a drink has left the mug, and how much has reached the barrel, in each frame. Only for the drink.
+    var drunk: [Double]?
+    var poured: [Double]?
 
-    var length: ClipLength { ClipLength(frames: surfaces.count, hold: hold) }
+    var length: ClipLength { ClipLength(frames: mug.count, hold: hold) }
 }
 
-/// The film for one face, or a single picture such as the barrel.
+/// The film for one face: him, his mug, the pipe and the barrel.
 @MainActor final class Clip {
     let manifest: ClipManifest
     private let asset: AVURLAsset
@@ -42,16 +49,12 @@ struct ClipManifest: Codable {
         case noFilm(String)
     }
 
-    convenience init(mood: Mood, in folder: URL) async throws {
-        try await self.init(named: mood.rawValue, in: folder)
-    }
-
-    init(named name: String, in folder: URL) async throws {
-        let file = folder.appending(path: name)
+    init(mood: Mood, in folder: URL) async throws {
+        let file = folder.appending(path: mood.rawValue)
         manifest = try JSONDecoder().decode(
             ClipManifest.self, from: Data(contentsOf: file.appendingPathExtension("json")))
         asset = AVURLAsset(url: file.appendingPathExtension("mov"))
-        guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw Problem.noFilm(name) }
+        guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw Problem.noFilm(mood.rawValue) }
         self.track = track
     }
 

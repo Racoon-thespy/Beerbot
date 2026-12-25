@@ -1,14 +1,15 @@
 import AppKit
 import BeerbotCore
 
-/// Plays his faces. Two layers take turns, so that one face can fade into the next.
+/// Plays his faces, with the barrel beside him. Two layers take turns, so that one face can fade into the next.
 @MainActor final class AvatarView: NSView {
     private let clips: [Mood: Clip]
     private let renderer: BeerRenderer
     private let layers = [CAMetalLayer(), CAMetalLayer()]
     private var front = 0
     private var performance: Performance
-    private var level = LevelRise(0)
+    private var mug = LevelRise(1)
+    private var barrel = LevelRise(0)
     private var drinks = 0
     private var timer: Timer?
     private var isOut = false
@@ -28,12 +29,12 @@ import BeerbotCore
         performance = Performance(resting: .slowSip) { lengths[$0]! }
         super.init(frame: NSRect(origin: .zero, size: AvatarController.size))
         wantsLayer = true
-        let size = clips.values.map(\.manifest.size).max()!
+        let film = clips[.slowSip]!.manifest
         for item in layers {
             item.device = renderer.device
             item.pixelFormat = .bgra8Unorm
             item.isOpaque = false
-            item.drawableSize = CGSize(width: size, height: size)
+            item.drawableSize = CGSize(width: film.width, height: film.height)
             item.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
             item.opacity = 0
             layer?.addSublayer(item)
@@ -47,13 +48,14 @@ import BeerbotCore
         withoutAnimation { layers.forEach { $0.frame = bounds } }
     }
 
-    func update(resting: Mood, drinks: Int, level: Double) {
+    func update(resting: Mood, drinks: Int, mug: Double, barrel: Double) {
         if drinks != self.drinks {
             self.drinks = drinks
             performance.drink()
         }
         performance.setResting(resting)
-        self.level.target = level
+        self.mug.target = mug
+        self.barrel.target = barrel
         guard isOut else { return }
         show()
         startTimer()
@@ -64,7 +66,8 @@ import BeerbotCore
         guard out != isOut else { return }
         isOut = out
         if out {
-            level = LevelRise(level.target)
+            mug = LevelRise(mug.target)
+            barrel = LevelRise(barrel.target)
             performance.start()
             show()
             startTimer()
@@ -80,7 +83,7 @@ import BeerbotCore
     private var fps: Double { Double(clips[performance.mood]!.manifest.fps) }
 
     private func startTimer() {
-        guard performance.isPlaying || level.isMoving else { return }
+        guard performance.isPlaying || mug.isMoving || barrel.isMoving else { return }
         let interval = 1 / fps
         if let timer, timer.timeInterval == interval { return }
         timer?.invalidate()
@@ -98,14 +101,16 @@ import BeerbotCore
     }
 
     private func step() {
-        level.advance(by: timer?.timeInterval ?? 0)
+        mug.advance(by: timer?.timeInterval ?? 0)
+        barrel.advance(by: timer?.timeInterval ?? 0)
         performance.advance()
         show()
-        if performance.isPlaying || level.isMoving { startTimer() } else { stopTimer() }
+        if performance.isPlaying || mug.isMoving || barrel.isMoving { startTimer() } else { stopTimer() }
     }
 
     private func show() {
         let mood = performance.mood, clip = clips[mood]!
+        pour(with: clip.manifest)
         // With Reduce Motion he only changes faces.
         let isStill = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         let frame = isStill ? clip.manifest.stillFrame : performance.frame
@@ -117,16 +122,36 @@ import BeerbotCore
             } catch {
                 NSLog("Beerbot could not read a frame: \(error)")
             }
-        } else if drawnLevel == level.shown {
+        } else if drawn == [mug.shown, barrel.shown] {
             return
         }
         if isNewFace { swapLayers(fade: shown != nil) }
-        renderer.draw(clip.manifest.surfaces[frame], level: level.shown, on: layers[front])
-        drawnLevel = level.shown
+        let film = clip.manifest
+        renderer.draw(
+            BeerRenderer.Scene(
+                mug: film.mug[frame], barrel: film.barrel[frame], split: film.split,
+                mugLevel: mug.shown, barrelLevel: barrel.shown),
+            on: layers[front])
+        drawn = [mug.shown, barrel.shown]
         shown = (mood, frame)
     }
 
-    private var drawnLevel = -1.0
+    private var drawn: [Double] = []
+
+    /// While he drinks, the beer moves in step with the film: out of the mug, through the pipe, into the barrel.
+    private func pour(with film: ClipManifest) {
+        guard let drunk = film.drunk, let poured = film.poured else {
+            mug.endPour()
+            barrel.endPour()
+            return
+        }
+        if performance.frame == 0 {
+            mug.pour()
+            barrel.pour()
+        }
+        mug.follow(drunk[performance.frame])
+        barrel.follow(poured[performance.frame])
+    }
 
     private func swapLayers(fade: Bool) {
         let old = layers[front]
