@@ -37,7 +37,7 @@ The beer left in his mug shows what is left of today, and old tasks force a deci
 
 ### When he appears
 
-- He is hidden by default. Pushing the cursor into the top-right corner of the screen brings him out with his barrel, and clicking him opens the list.
+- He is hidden by default. Pushing the cursor into the top-right corner of the screen brings him out, just him and his mug. Clicking him opens the list, and the barrel and pipe appear beside him.
 - He also comes out silently for a few seconds when a decision is due or beer is about to spill. That is at most three times on a workday, and never when nothing is waiting.
 - If he is not clicked, he hides again about 3 seconds after the cursor leaves him.
 
@@ -59,7 +59,7 @@ flowchart LR
 
 ### Mug and barrel
 
-- The mug is today and starts full each morning. The barrel beside him is the whole week, daily tasks included, and starts empty on Monday.
+- The mug is today and starts full each morning. The barrel is the whole week, daily tasks included, and starts empty on Monday.
 - Ticking a task makes him drink its share, and that beer runs through a glass pipe into the barrel. An empty mug means the day is done.
 - Adding a task never changes the beer in the mug. Each task still to do becomes a slightly smaller drink instead.
 - One spill takes 15% of what is left in the mug, and two take 30%. Tomorrow starts with a full mug again.
@@ -68,7 +68,7 @@ flowchart LR
 
 ### Daily, weekly and monthly tasks
 
-- The list has Today, Week and Month tabs. The barrel stands beside him on all three, and the Week tab includes the daily tasks. Repeating tasks reset at the start of each period, and weeks start on Monday.
+- The list has Today, Week and Month tabs. While the list is open, the barrel stands beside him on all three, and the Week tab includes the daily tasks. Repeating tasks reset at the start of each period, and weeks start on Monday.
 - A missed daily task does not pile up. The next day brings one fresh copy, and three misses in a row trigger a decision.
 - Weekly tasks also appear in Today from Thursday until they are done or the week ends. Monthly ones appear for the last 5 days of the month.
 
@@ -111,7 +111,7 @@ The drink is approved, in draft quality:
 3. As each gulp arrives, the barrel wobbles, bubbles and rises a step.
 4. He settles back and side-eyes the barrel.
 
-It lasts just under 5 seconds. Beer only ever leaves through the mug, never from his body. The other faces follow the same slow, deadpan style. A brass tap sits on the other side of the barrel.
+It lasts just under 5 seconds and only plays with the list open, because that is where tasks are ticked. Beer only ever leaves through the mug, never from his body. The other faces follow the same slow, deadpan style. A brass tap sits on the other side of the barrel.
 
 Movement is silent. When the Mac’s Reduce Motion setting is on, the face changes but nothing wobbles or sloshes.
 
@@ -166,7 +166,7 @@ Version 1 is done when every check below passes on the owner’s Mac.
 
 | Area | Requirement | Check |
 | --- | --- | --- |
-| Window | Hidden until the cursor is pushed into the top-right corner, then shown above other windows with his barrel, about 256 px wide together | Try every desktop and a full-screen app: he appears each time, and hides again |
+| Window | Hidden until the cursor is pushed into the top-right corner, then shown above other windows without the barrel, about 128 px wide | Try every desktop and a full-screen app: he appears each time, and hides again |
 | Window | Never takes keyboard focus unless clicked | Keep typing in another app while it wobbles: no letters are lost |
 | Window | Opens at login and waits out of sight | Restart the Mac: the corner works without opening anything |
 | Reminders | Comes out at 11 am, 2 pm and 5 pm on workdays, only if a decision is waiting | With nothing waiting, he stays hidden all day |
@@ -176,6 +176,7 @@ Version 1 is done when every check below passes on the owner’s Mac.
 | Quick add | The date found is shown before saving and can be removed | Remove it: the words stay in the task name |
 | Repeats | Daily, weekdays, weekly, monthly | A task for the 31st runs on the last day of shorter months |
 | Decisions | Do today, Move or Drop after 3 days, with undo for Drop | Undo brings the task back with its age |
+| List | The barrel and pipe show only while the list is open | Open and close the list: he does not jump when they appear or go |
 | List | Opens out of the avatar, and the tabs work by tap and by gliding | With Reduce Motion on, it still opens and changes tabs |
 | Beer | Tick, untick, spill and new-day changes follow the rules above | Untick a task: the level returns to what it was |
 | Beer | The barrel fills with every finished task of the week, daily ones included | Move a task twice, then finish it: half the normal amount reaches the barrel |
