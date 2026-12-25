@@ -34,7 +34,7 @@ import Testing
         #expect(w.model.today[0].task.dueMinute == 660)
         #expect(!w.model.today[0].isDone)
         #expect(w.model.events.map(\.id) == ["b"])
-        #expect(w.model.mugLevel == 0)
+        #expect(w.model.mugLevel == 1)
     }
 
     @Test func acceptingTwiceMakesOneTask() throws {
@@ -115,7 +115,7 @@ import Testing
         w.set(dec(24), 12, 0)
         try w.model.refresh()
         #expect(w.model.events.isEmpty)
-        #expect(w.model.mugLevel == 0)
+        #expect(w.model.mugLevel == 1)
     }
 
     @Test func noPermissionStillWorks() throws {
@@ -125,7 +125,7 @@ import Testing
         try w.add("task")
         try w.model.toggle(w.item("task"))
         #expect(w.model.events.isEmpty)
-        #expect(isClose(w.model.mugLevel, 1))
+        #expect(w.model.mugLevel == 0)
     }
 
     @Test func deletedEventKeepsItsTask() throws {

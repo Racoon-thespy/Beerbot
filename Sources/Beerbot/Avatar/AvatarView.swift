@@ -9,7 +9,7 @@ import BeerbotCore
     private var front = 0
     private var performance: Performance
     private var level = LevelRise(0)
-    private var lastReaction: Int?
+    private var drinks = 0
     private var timer: Timer?
     private var isOut = false
     /// What is on the front layer now.
@@ -47,10 +47,10 @@ import BeerbotCore
         withoutAnimation { layers.forEach { $0.frame = bounds } }
     }
 
-    func update(resting: Mood, reaction: Reaction?, level: Double) {
-        if let reaction, reaction.id != lastReaction {
-            lastReaction = reaction.id
-            performance.react(reaction)
+    func update(resting: Mood, drinks: Int, level: Double) {
+        if drinks != self.drinks {
+            self.drinks = drinks
+            performance.drink()
         }
         performance.setResting(resting)
         self.level.target = level

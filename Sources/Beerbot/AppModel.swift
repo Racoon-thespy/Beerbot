@@ -3,12 +3,6 @@ import BeerbotStore
 import Foundation
 import Observation
 
-/// A face he pulls once, before going back to his resting mood.
-struct Reaction: Equatable {
-    let mood: Mood
-    let id: Int
-}
-
 /// The one place that changes anything.
 @MainActor @Observable
 final class AppModel {
@@ -18,10 +12,13 @@ final class AppModel {
     /// Today's calendar events that are not tasks and have not ended.
     private(set) var events: [CalendarEvent] = []
     private(set) var hasCalendarAccess = false
-    private(set) var mugLevel = 0.0
+    /// What is left to drink today.
+    private(set) var mugLevel = 1.0
+    /// What he drank this week.
     private(set) var barrelLevel = 0.0
     private(set) var mood = Mood.slowSip
-    private(set) var reaction: Reaction?
+    /// Goes up by one each time he should take a drink.
+    private(set) var drinks = 0
     private(set) var day: Day
 
     var decisionsWaiting: Int { today.count(where: \.needsDecision) }
@@ -80,7 +77,7 @@ final class AppModel {
         today = Planner.today(tasks, done, on: day)
         week = Planner.week(tasks, done, on: day)
         month = Planner.month(tasks, done, on: day)
-        mugLevel = mug.level
+        mugLevel = mug.left
         barrelLevel = barrel.level
         mood = restingMood(MoodInput(
             today: today, day: day, minute: minute, spilledSinceLastTick: try store.state(Self.spilledKey) != nil))
@@ -153,8 +150,7 @@ final class AppModel {
         try store.complete(completion, task: task, mug: mug, barrel: barrel, day: day)
         try store.setState(Self.spilledKey, nil)
         try refresh()
-        let isAllDone = isInToday && Self.open(today) == 0
-        reaction = Reaction(mood: isAllDone ? .proudOfYou : .trustMeBro, id: (reaction?.id ?? 0) + 1)
+        drinks += 1
     }
 
     private func untick(_ tick: Completion) throws {
@@ -204,7 +200,7 @@ final class AppModel {
         try refresh()
     }
 
-    /// Saves a task that is leaving a list. If nothing is left to do there, what was done fills the glass.
+    /// Saves a task that is leaving a list. If nothing is left to do there, what was done stands for all the beer.
     private func saveAndSettle(_ task: TaskItem) throws {
         let changed = tasks.map { $0.id == task.id ? task : $0 }
         mug.settle(open: Self.open(Planner.today(changed, done, on: day)))

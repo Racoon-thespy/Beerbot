@@ -98,6 +98,39 @@ private func isClose(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.0001 }
         #expect(isClose(beer.level, 0.75 - 0.15))
     }
 
+    @Test func theMugIsDrunkFromFullToEmpty() {
+        var beer = BeerLedger()
+        #expect(beer.left == 1)
+        for (i, expected) in [0.75, 0.5, 0.25, 0].enumerated() {
+            beer.tick(keys[i], open: 4 - i, moves: 0)
+            #expect(isClose(beer.left, expected))
+        }
+    }
+
+    @Test func aMovedTaskStillEmptiesTheMug() {
+        var beer = BeerLedger()
+        beer.tick(keys[0], open: 1, moves: 2)
+        #expect(beer.left == 0)
+        #expect(isClose(beer.level, 0.5)) // what reaches the barrel
+    }
+
+    @Test func aSpillTakesBeerButNeverTheLastOfItWhileThereIsWork() {
+        var beer = BeerLedger()
+        beer.spill(keys[7])
+        #expect(isClose(beer.left, 0.85))
+        beer.tick(keys[0], open: 2, moves: 0)
+        #expect(isClose(beer.left, 0.425))
+        beer.tick(keys[1], open: 1, moves: 0)
+        #expect(beer.left == 0)
+    }
+
+    @Test func untickingPutsTheBeerBack() {
+        var beer = BeerLedger()
+        beer.tick(keys[0], open: 2, moves: 0)
+        beer.untick(keys[0])
+        #expect(beer.left == 1)
+    }
+
     @Test func settlingAnEmptyDayDoesNothing() {
         var beer = BeerLedger()
         beer.settle(open: 0)

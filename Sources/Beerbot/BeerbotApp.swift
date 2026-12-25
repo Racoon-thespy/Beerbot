@@ -83,8 +83,8 @@ enum BeerbotApp {
     private func followModel(with face: AvatarView) {
         let model = model!
         Task { [weak self] in
-            for await now in Observations({ (mood: model.mood, reaction: model.reaction, level: model.mugLevel) }) {
-                face.update(resting: now.mood, reaction: now.reaction, level: now.level)
+            for await now in Observations({ (mood: model.mood, drinks: model.drinks, level: model.mugLevel) }) {
+                face.update(resting: now.mood, drinks: now.drinks, level: now.level)
                 self?.avatar.levelText = now.level.formatted(.percent.precision(.fractionLength(0)))
             }
         }

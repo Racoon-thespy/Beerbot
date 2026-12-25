@@ -31,7 +31,7 @@ import Testing
     }
 
     @Test @MainActor func jumpingToAFrameShowsTheSamePictureAsPlayingToIt() async throws {
-        let clip = try await Clip(mood: .trustMeBro, in: Self.folder)
+        let clip = try await Clip(mood: .drink, in: Self.folder)
         var played: Data?
         for index in 0...41 { played = try clip.frame(index).map(pixels) }
         _ = try clip.frame(3)

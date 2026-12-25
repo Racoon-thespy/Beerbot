@@ -38,7 +38,7 @@ import Testing
         let s = state(w)
         s.toggle(s.rows[0])
         #expect(s.doneCount == 1 && s.totalCount == 3)
-        #expect(isClose(s.level, 1.0 / 3))
+        #expect(isClose(s.level, 2.0 / 3))
     }
 
     @Test func arrowsMoveTheSelectionAndStopAtTheEnds() throws {

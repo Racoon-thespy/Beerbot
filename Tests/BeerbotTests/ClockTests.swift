@@ -28,7 +28,7 @@ import Testing
         #expect(try fired(w, clock, [(10, 59), (11, 0), (11, 1), (14, 0), (14, 3)]) == [.morning, .afternoon])
         #expect(isClose(w.model.mugLevel, 0.5))
         #expect(try fired(w, clock, [(17, 0), (17, 1), (18, 0)]) == [.spill])
-        #expect(isClose(w.model.mugLevel, 0.35))
+        #expect(isClose(w.model.mugLevel, 0.425))
         #expect(w.model.mood == .imFine)
     }
 
@@ -63,7 +63,7 @@ import Testing
         _ = try fired(w, clock, [(17, 0)])
         try w.restart()
         #expect(try fired(w, Clock(model: w.model, store: w.store), [(17, 2)]).isEmpty)
-        #expect(isClose(w.model.mugLevel, 0.35))
+        #expect(isClose(w.model.mugLevel, 0.425))
     }
 
     @Test func firesAgainTheNextWorkday() throws {

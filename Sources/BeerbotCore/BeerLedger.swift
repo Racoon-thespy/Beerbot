@@ -1,6 +1,7 @@
 import Foundation
 
-/// How much beer is in a glass, and which task poured each part of it.
+/// How the beer of a day or a week is shared between its tasks.
+/// He drinks from the mug, so it shows `left`. The barrel collects what he drank, so it shows `level`.
 /// The mug is one day and the barrel is one week. The barrel never spills.
 public struct BeerLedger: Codable, Equatable, Sendable {
     static let spillCost = 0.15
@@ -22,6 +23,15 @@ public struct BeerLedger: Codable, Equatable, Sendable {
     public var level: Double {
         let poured = pours.reduce(0) { $0 + $1.amount }
         return min(1, max(0, poured - Self.spillCost * Double(spills.count)))
+    }
+
+    /// What is still in a mug that started full. A spill takes its part of what is there,
+    /// so finishing everything is what empties it.
+    public var left: Double {
+        let undrunk = max(0, 1 - filledShare)
+        // Shares add up to one only roughly.
+        guard undrunk > 1e-9 else { return 0 }
+        return undrunk * max(0, 1 - Self.spillCost * Double(spills.count))
     }
 
     /// The part of its share that a task pours after being moved `moves` times.

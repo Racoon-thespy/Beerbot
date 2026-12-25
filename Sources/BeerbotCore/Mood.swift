@@ -1,7 +1,7 @@
-/// The six faces.
+/// Drinking, and the five faces he rests in.
 public enum Mood: String, CaseIterable, Codable, Sendable {
     case slowSip
-    case trustMeBro
+    case drink
     case proudOfYou
     case sureYouWill
     case deadInside
@@ -23,7 +23,7 @@ public struct MoodInput: Sendable {
     }
 }
 
-/// The face he goes back to between reactions. The first match wins.
+/// The face he goes back to between drinks. The first match wins.
 public func restingMood(_ input: MoodInput) -> Mood {
     let open = input.today.filter { !$0.isDone }
     if input.spilledSinceLastTick { return .imFine }

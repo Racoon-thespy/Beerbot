@@ -44,13 +44,13 @@ func isClose(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.0001 }
 }
 
 @MainActor @Suite struct AppModelTests {
-    @Test func tickFillsMugAndBarrel() throws {
+    @Test func aTickIsDrunkFromTheMugIntoTheBarrel() throws {
         let w = try World()
         try w.add("a"); try w.add("b")
         try w.model.toggle(w.item("a"))
         #expect(isClose(w.model.mugLevel, 0.5))
         #expect(isClose(w.model.barrelLevel, 0.5))
-        #expect(w.model.reaction?.mood == .trustMeBro)
+        #expect(w.model.drinks == 1)
         #expect(w.item("a").isDone)
     }
 
@@ -63,13 +63,14 @@ func isClose(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.0001 }
         #expect(w.model.today.map(\.task.title) == ["b", "a"])
     }
 
-    @Test func eachTickIsANewReaction() throws {
+    @Test func everyTickIsADrinkAndUntickingIsNot() throws {
         let w = try World()
         for title in ["a", "b", "c"] { try w.add(title) }
         try w.model.toggle(w.item("a"))
-        let first = w.model.reaction?.id
         try w.model.toggle(w.item("b"))
-        #expect(w.model.reaction?.id != first)
+        #expect(w.model.drinks == 2)
+        try w.model.toggle(w.item("b"))
+        #expect(w.model.drinks == 2)
     }
 
     @Test func lastTickIsProudEvenAfterASpill() throws {
@@ -77,11 +78,10 @@ func isClose(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.0001 }
         try w.add("old", day: dec(21)); try w.add("new")
         try w.model.spillIgnored()
         try w.model.toggle(w.item("old"))
-        #expect(w.model.reaction?.mood == .trustMeBro)
+        #expect(w.model.mood != .proudOfYou)
         try w.model.toggle(w.item("new"))
-        #expect(w.model.reaction?.mood == .proudOfYou)
         #expect(w.model.mood == .proudOfYou)
-        #expect(isClose(w.model.mugLevel, 0.85))
+        #expect(w.model.mugLevel == 0)
     }
 
     @Test func untickRestoresBoth() throws {
@@ -102,7 +102,7 @@ func isClose(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.0001 }
         let (mug, barrel) = (w.model.mugLevel, w.model.barrelLevel)
         try w.model.spillIgnored()
         try w.model.spillIgnored()
-        #expect(isClose(w.model.mugLevel, mug - 0.15))
+        #expect(isClose(w.model.mugLevel, mug * 0.85))
         #expect(isClose(w.model.barrelLevel, barrel))
         #expect(w.model.mood == .imFine)
         try w.restart()
@@ -125,7 +125,7 @@ func isClose(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.0001 }
         let barrel = w.model.barrelLevel
         w.set(dec(25), 9)
         try w.model.refresh()
-        #expect(w.model.mugLevel == 0)
+        #expect(w.model.mugLevel == 1)
         #expect(isClose(w.model.barrelLevel, barrel))
         #expect(w.model.today.map(\.task.title) == ["b"])
         #expect(w.model.mood == .slowSip)
@@ -137,7 +137,7 @@ func isClose(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.0001 }
         try w.model.toggle(w.item("a"))
         w.zone = TimeZone(identifier: "America/New_York")!
         try w.model.refresh()
-        #expect(w.model.mugLevel == 0)
+        #expect(w.model.mugLevel == 1)
         w.zone = TimeZone(identifier: "Asia/Kolkata")!
         try w.model.refresh()
         #expect(isClose(w.model.mugLevel, 0.5))
@@ -149,7 +149,7 @@ func isClose(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.0001 }
         try w.model.toggle(w.item("a"))
         let before = (w.model.today, w.model.mugLevel, w.model.barrelLevel)
         try w.model.drop(w.item("old").task.id)
-        #expect(isClose(w.model.mugLevel, 1))
+        #expect(w.model.mugLevel == 0)
         #expect(w.model.today.count == 1)
         try w.model.undoDrop()
         #expect(w.model.today == before.0)
@@ -182,7 +182,8 @@ func isClose(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.0001 }
         try w.model.toggle(w.item("a"))
         #expect(isClose(w.model.mugLevel, 0.5))
         try w.model.toggle(w.item("b"))
-        #expect(isClose(w.model.mugLevel, 0.875))
+        #expect(w.model.mugLevel == 0)
+        #expect(isClose(w.model.barrelLevel, 0.875))
     }
 
     @Test func movedRepeatPaysOnce() throws {
@@ -192,23 +193,23 @@ func isClose(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.0001 }
         w.set(dec(24), 10)
         try w.model.refresh()
         try w.model.toggle(w.item("gym"))
-        #expect(isClose(w.model.mugLevel, 0.75))
+        #expect(isClose(try w.store.mug(on: dec(24)).level, 0.75))
         try w.model.toggle(w.item("gym"))
         #expect(w.item("gym").task.moveCount == 1)
         try w.model.toggle(w.item("gym"))
         w.set(dec(25), 10)
         try w.model.refresh()
         try w.model.toggle(w.item("gym"))
-        #expect(isClose(w.model.mugLevel, 1))
+        #expect(isClose(try w.store.mug(on: dec(25)).level, 1))
     }
 
     @Test func earlyMonthlyTickPoursIntoBarrel() throws {
         let w = try World(dec(10))
         try w.add("rent", repeats: .monthly(day: 31)); try w.add("a")
         try w.model.toggle(w.item("rent"))
-        #expect(w.model.mugLevel == 0)
+        #expect(w.model.mugLevel == 1)
         #expect(isClose(w.model.barrelLevel, 0.5))
-        #expect(w.model.reaction?.mood == .trustMeBro)
+        #expect(w.model.drinks == 1)
     }
 
     @Test func blankTaskIsNotAdded() throws {

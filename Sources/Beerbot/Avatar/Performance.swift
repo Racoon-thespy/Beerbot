@@ -16,9 +16,10 @@ struct Performance {
 
     private var resting: Mood
     private var isOut = false
-    private var isReacting = false
+    private var isDrinking = false
+    /// Quick ticks do not line up: however many there are, only one more drink follows.
+    private var isThirsty = false
     private var roundsLeft = 0
-    private var queue = ReactionQueue()
     private let lengths: (Mood) -> ClipLength
 
     /// How often a held face repeats before he goes still.
@@ -38,31 +39,31 @@ struct Performance {
     mutating func stop() {
         isOut = false
         isPlaying = false
-        isReacting = false
-        _ = queue.next()
+        isDrinking = false
+        isThirsty = false
     }
 
     mutating func setResting(_ new: Mood) {
         guard new != resting else { return }
         resting = new
-        if isOut && !isReacting { rest() }
+        if isOut && !isDrinking { rest() }
     }
 
-    mutating func react(_ reaction: Reaction) {
+    mutating func drink() {
         guard isOut else { return }
-        if isReacting { return queue.push(reaction) }
-        isReacting = true
-        play(reaction.mood)
+        if isDrinking { return isThirsty = true }
+        isDrinking = true
+        play(.drink)
     }
 
     mutating func advance() {
         guard isPlaying else { return }
         let length = lengths(mood)
         if frame + 1 < length.frames { return frame += 1 }
-        if isReacting {
-            if let next = queue.next() { return play(next.mood) }
-            isReacting = false
-            if mood != resting { return rest() }
+        if isDrinking {
+            isDrinking = isThirsty
+            isThirsty = false
+            return play(isDrinking ? .drink : resting)
         }
         guard let hold = length.hold, roundsLeft > 0 else { return isPlaying = false }
         roundsLeft -= 1
@@ -79,7 +80,7 @@ struct Performance {
     }
 }
 
-/// The beer rises to a new level in half a second.
+/// The beer moves to a new level in half a second.
 struct LevelRise {
     private(set) var shown: Double
     var target: Double {
