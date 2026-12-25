@@ -33,7 +33,8 @@ enum BeerbotApp {
         }
         Task {
             do {
-                try await start(AvatarView.load(from: Bundle.main.resourceURL!.appending(path: "Clips")))
+                let clips = Bundle.main.resourceURL!.appending(path: "Clips")
+                try await start(AvatarView.load(from: clips), barrel: Clip(named: "barrel", in: clips))
             } catch {
                 giveUp(error)
             }
@@ -45,7 +46,7 @@ enum BeerbotApp {
         NSApp.terminate(nil)
     }
 
-    private func start(_ face: AvatarView) {
+    private func start(_ face: AvatarView, barrel: Clip) {
         avatar = AvatarController(content: face)
         avatar.onVisibilityChange = { face.setOut($0) }
         followModel(with: face)
@@ -61,7 +62,7 @@ enum BeerbotApp {
         quickAdd = QuickAddPanel(app: model)
         // A new task can have a time of its own to wake up for.
         quickAdd.model.onSaved = { [weak self] in self?.clock.run() }
-        list = ListPanel(app: model)
+        list = ListPanel(app: model, barrel: barrel)
         list.onNewTask = { [weak self] in self?.quickAdd.toggle() }
         list.onSettings = { [weak self] in self?.showSettings() }
         list.onVisibilityChange = { [weak self] in self?.avatar.isHeld = $0 }

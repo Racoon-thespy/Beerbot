@@ -12,7 +12,10 @@ import SwiftUI
 
     override var canBecomeKey: Bool { true }
 
-    init(app: AppModel) {
+    private let barrel: Clip
+
+    init(app: AppModel, barrel: Clip) {
+        self.barrel = barrel
         state = ListState(app: app)
         super.init(
             contentRect: NSRect(x: 0, y: 0, width: 340, height: 500), styleMask: [.borderless, .nonactivatingPanel],
@@ -30,6 +33,7 @@ import SwiftUI
         state.tab = .today
         contentView = NSHostingView(rootView: ListView(
             state: state,
+            barrel: barrel,
             onNewTask: { [weak self] in self?.onNewTask() },
             onSettings: { [weak self] in self?.onSettings() },
             onClose: { [weak self] in self?.close() }))

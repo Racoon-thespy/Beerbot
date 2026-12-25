@@ -30,7 +30,7 @@ struct ClipManifest: Codable {
     var length: ClipLength { ClipLength(frames: surfaces.count, hold: hold) }
 }
 
-/// The film for one face.
+/// The film for one face, or a single picture such as the barrel.
 @MainActor final class Clip {
     let manifest: ClipManifest
     private let asset: AVURLAsset
@@ -39,15 +39,19 @@ struct ClipManifest: Codable {
     private var nextFrame = 0
 
     enum Problem: Error {
-        case noFilm(Mood)
+        case noFilm(String)
     }
 
-    init(mood: Mood, in folder: URL) async throws {
-        let file = folder.appending(path: mood.rawValue)
+    convenience init(mood: Mood, in folder: URL) async throws {
+        try await self.init(named: mood.rawValue, in: folder)
+    }
+
+    init(named name: String, in folder: URL) async throws {
+        let file = folder.appending(path: name)
         manifest = try JSONDecoder().decode(
             ClipManifest.self, from: Data(contentsOf: file.appendingPathExtension("json")))
         asset = AVURLAsset(url: file.appendingPathExtension("mov"))
-        guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw Problem.noFilm(mood) }
+        guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw Problem.noFilm(name) }
         self.track = track
     }
 

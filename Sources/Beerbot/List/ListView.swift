@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ListView: View {
     @Bindable var state: ListState
+    let barrel: Clip
     let onNewTask: () -> Void
     let onSettings: () -> Void
     let onClose: () -> Void
@@ -22,7 +23,7 @@ struct ListView: View {
                 .labelsHidden()
                 Button(Copy.settings, systemImage: "gearshape", action: onSettings).labelStyle(.iconOnly).buttonStyle(.plain)
             }
-            if state.tab == .week { BarrelView(level: state.level).frame(height: 130) }
+            if state.tab == .week { BarrelView(art: barrel, level: state.level) }
             if state.tab != .month {
                 Text(Copy.count(state.doneCount, state.totalCount))
                     .font(.title3.weight(.semibold))
