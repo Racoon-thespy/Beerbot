@@ -65,11 +65,14 @@ enum BeerbotApp {
         list = ListPanel(app: model, barrel: barrel)
         list.onNewTask = { [weak self] in self?.quickAdd.toggle() }
         list.onSettings = { [weak self] in self?.showSettings() }
-        list.onVisibilityChange = { [weak self] in self?.avatar.isHeld = $0 }
+        list.onVisibilityChange = { [weak self] in
+            self?.avatar.setLarge($0)
+            self?.avatar.isHeld = $0
+        }
         list.state.onChange = { [weak self] in self?.clock.run() }
         avatar.onClick = { [weak self] in
             guard let self else { return }
-            list.toggle(below: avatar.frame)
+            list.toggle(under: avatar.largeFrame)
         }
         do {
             try useShortcut(Shortcut.saved(in: store))

@@ -10,42 +10,52 @@ struct TaskRow: View {
     private var isSelected: Bool { state.selected?.id == row.id }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(item.task.title)
-                        .strikethrough(item.isDone)
-                        .foregroundStyle(item.isDone ? .secondary : .primary)
-                        .lineLimit(2)
-                    if !details.isEmpty {
-                        Text(details.joined(separator: " · ")).font(.caption).foregroundStyle(.secondary)
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.task.title)
+                    .font(Paper.type(14.5))
+                    .strikethrough(item.isDone)
+                    .foregroundStyle(item.needsDecision ? Paper.red : Paper.ink.opacity(item.isDone ? 0.6 : 1))
+                    .lineLimit(2)
+                if !details.isEmpty {
+                    Text(details.joined(separator: " · "))
+                        .font(Paper.type(12))
+                        .foregroundStyle(isGoingFlat ? Paper.red : Paper.quiet)
+                }
+                if item.needsDecision {
+                    HStack(spacing: 6) {
+                        Button(Copy.doToday) { state.doToday(row) }.buttonStyle(BillButton(isMain: true))
+                        Button(Copy.move) { moving = row.id }
+                        Button(Copy.drop) { state.drop(row) }
                     }
+                    .buttonStyle(BillButton())
+                    .padding(.top, 5)
                 }
-                Spacer(minLength: 0)
-                Button { state.toggle(row) } label: {
-                    Image(systemName: item.isDone ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 24))
-                        .foregroundStyle(item.isDone ? TickStyle.done : TickStyle.open)
-                        .frame(width: 40, height: 40)
-                        .contentShape(.rect)
-                }
-                .buttonStyle(.plain)
-                .disabled(!row.canTick)
-                .accessibilityLabel(item.task.title)
-                .accessibilityValue(item.isDone ? Copy.done : Copy.notDone)
-                .accessibilityAddTraits(.isToggle)
             }
-            if item.needsDecision {
-                HStack(spacing: 8) { actions }.buttonStyle(.glass).controlSize(.small)
+            Spacer(minLength: 0)
+            Button { state.toggle(row) } label: {
+                BeerTick(isOn: item.isDone).frame(width: 40, height: 40).contentShape(.rect)
             }
+            .buttonStyle(.plain)
+            .disabled(!row.canTick)
+            .opacity(row.canTick ? 1 : 0.4)
+            .accessibilityLabel(item.task.title)
+            .accessibilityValue(item.isDone ? Copy.done : Copy.notDone)
+            .accessibilityAddTraits(.isToggle)
         }
-        .padding(.leading, 12)
-        .padding(.trailing, 4)
+        .padding(.leading, 6)
         .padding(.vertical, 5)
-        .background(isSelected ? AnyShapeStyle(.orange.opacity(0.18)) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 12))
+        .background(isSelected ? Paper.beer.opacity(0.28) : .clear, in: .rect(cornerRadius: 6))
+        .overlay(alignment: .bottom) { Perforation() }
         .contentShape(.rect)
         .onTapGesture { state.select(row) }
-        .contextMenu { if !item.isDone { actions } }
+        .contextMenu {
+            if !item.isDone {
+                Button(Copy.doToday) { state.doToday(row) }
+                Button(Copy.move) { moving = row.id }
+                Button(Copy.drop) { state.drop(row) }
+            }
+        }
         .popover(isPresented: Binding { moving == row.id } set: { if !$0 { moving = nil } }) {
             MoveView(today: state.app.day) { day in
                 moving = nil
@@ -54,20 +64,13 @@ struct TaskRow: View {
         }
     }
 
-    @ViewBuilder private var actions: some View {
-        Button(Copy.doToday) { state.doToday(row) }
-        Button(Copy.move) { moving = row.id }
-        Button(Copy.drop) { state.drop(row) }
+    private var isGoingFlat: Bool {
+        !item.isDone && (item.needsDecision || Decisions.age(of: item.task, on: state.app.day) >= 2)
     }
 
     private var details: [String] {
         let count = row.total > 1 ? [Copy.count(row.done, row.total)] : []
         return ListText.details(item, on: state.app.day) + count
-    }
-
-    private enum TickStyle {
-        static let done = AnyShapeStyle(.orange)
-        static let open = AnyShapeStyle(.secondary)
     }
 }
 

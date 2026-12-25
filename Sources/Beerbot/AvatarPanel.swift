@@ -53,6 +53,10 @@ enum ComeOutReason {
 /// Brings him out and puts him away again.
 @MainActor final class AvatarController {
     static let size = CGSize(width: 128, height: 128)
+    /// While the list is open.
+    static let largeSize = CGSize(width: 170, height: 170)
+    /// From the bottom of the picture up to where he stands.
+    nonisolated static let feet = 0.2
 
     /// Told when he appears and when he is gone, so that nothing animates while hidden.
     var onVisibilityChange: (Bool) -> Void = { _ in }
@@ -70,6 +74,25 @@ enum ComeOutReason {
     private(set) var isOut = false
     var frame: NSRect { panel.frame }
     private(set) var screen: NSScreen?
+
+    /// Where he is once he has grown.
+    var largeFrame: NSRect {
+        guard let screen else { return frame }
+        return CornerGeometry.panelFrame(size: Self.largeSize, visible: screen.visibleFrame)
+    }
+
+    /// Grows for the list and shrinks after it.
+    func setLarge(_ large: Bool) {
+        guard isOut, let screen else { return }
+        let target = CornerGeometry.panelFrame(size: large ? Self.largeSize : Self.size, visible: screen.visibleFrame)
+        // In front of the shelf he stands on.
+        if large { panel.orderFrontRegardless() }
+        NSAnimationContext.runAnimationGroup {
+            $0.duration = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : 0.3
+            $0.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 1.2, 0.4, 1)
+            panel.animator().setFrame(target, display: true)
+        }
+    }
 
     private let panel: AvatarPanel
     private var hideTimer: Timer?

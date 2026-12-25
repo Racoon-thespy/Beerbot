@@ -33,6 +33,7 @@ enum Copy {
     static let makeTask = "Make this a task"
     static let mug = "Mug"
     static let barrel = "Barrel"
+    static func left(_ count: Int) -> String { "\(count) left" }
     static func count(_ done: Int, _ total: Int) -> String { "\(done) of \(total)" }
     static func age(_ workdays: Int) -> String { workdays == 1 ? "1 day old" : "\(workdays) days old" }
     static func moved(_ times: Int) -> String { times == 1 ? "moved once" : "moved \(times) times" }

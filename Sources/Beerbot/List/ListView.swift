@@ -4,84 +4,134 @@ import SwiftUI
 struct ListView: View {
     @Bindable var state: ListState
     let barrel: Clip
+    let place: ListGeometry
     let onNewTask: () -> Void
     let onSettings: () -> Void
     let onClose: () -> Void
 
     @State private var moving: UUID?
+    @State private var listHeight = 0.0
     @FocusState private var isFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: 12) {
-            HStack {
-                Picker("", selection: $state.tab) {
-                    Text(Copy.today).tag(ListState.Tab.today)
-                    Text(Copy.week).tag(ListState.Tab.week)
-                    Text(Copy.month).tag(ListState.Tab.month)
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                Button(Copy.settings, systemImage: "gearshape", action: onSettings).labelStyle(.iconOnly).buttonStyle(.plain)
-            }
-            if state.tab == .week { BarrelView(art: barrel, level: state.level) }
-            if state.tab != .month {
-                Text(Copy.count(state.doneCount, state.totalCount))
-                    .font(.title3.weight(.semibold))
-                    .accessibilityLabel(state.tab == .today ? Copy.mug : Copy.barrel)
-                    .accessibilityValue("\(Copy.count(state.doneCount, state.totalCount)), \(state.level.formatted(.percent.precision(.fractionLength(0))))")
-            }
-            ScrollViewReader { scroll in
-                ScrollView {
-                    VStack(spacing: 4) {
-                        ForEach(state.rows) { TaskRow(row: $0, state: state, moving: $moving) }
-                        if state.rows.isEmpty { Text(Copy.nothingHere).foregroundStyle(.secondary).padding(.vertical, 24) }
-                        if state.tab == .today { events }
-                    }
-                }
-                .onChange(of: state.selected?.id) { _, id in if let id { scroll.scrollTo(id) } }
-            }
-            if state.failed { Text(Copy.couldNotSave).font(.callout).foregroundStyle(.red) }
-            HStack {
-                Button(Copy.newTask, systemImage: "plus", action: onNewTask)
-                Spacer()
-                if state.canUndo { Button("\(Copy.dropped) · \(Copy.undo)") { state.undo() } }
-            }
-            .buttonStyle(.glass)
+        VStack(spacing: 0) {
+            BarrelView(art: barrel, level: state.app.barrelLevel)
+                .frame(width: ListGeometry.barrel, height: ListGeometry.barrel)
+                .padding(.bottom, -5)
+                .padding(.leading, 40)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .zIndex(2)
+            Shelf().zIndex(1)
+            bill.padding(.horizontal, 9)
+            Spacer(minLength: 0)
         }
-        .padding(14)
-        .frame(width: 340, height: 500)
-        .glassEffect(in: .rect(cornerRadius: 24))
+        .frame(width: ListGeometry.size.width, height: ListGeometry.size.height)
+        // He grows out of nothing but himself: everything starts at his feet.
+        .scaleEffect(state.isOpen || reduceMotion ? 1 : 0.06, anchor: place.origin)
+        .opacity(state.isOpen ? 1 : 0)
+        .animation(state.isOpen ? .spring(duration: 0.42, bounce: 0.24) : .easeIn(duration: ListPanel.closing), value: state.isOpen)
+        .environment(\.colorScheme, .light)
         .focusable()
         .focusEffectDisabled()
         .focused($isFocused)
-        .onAppear { isFocused = true }
+        .onAppear {
+            isFocused = true
+            state.isOpen = true
+        }
         .onKeyPress(phases: .down, action: keyPressed)
         .onExitCommand(perform: onClose)
-        .animation(.snappy, value: state.rows)
+    }
+
+    private var bill: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                TabGlider(tab: $state.tab)
+                Button(Copy.settings, systemImage: "gearshape", action: onSettings)
+                    .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Paper.quiet)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(Copy.count(state.doneCount, state.totalCount)).font(Paper.type(20, bold: true)).contentTransition(.numericText())
+                Text(Copy.left(state.totalCount - state.doneCount)).font(Paper.type(13)).foregroundStyle(Paper.quiet)
+                Spacer()
+            }
+            .padding(.top, 12)
+            .padding(.bottom, 8)
+            .accessibilityElement(children: .combine)
+            Perforation(opacity: 0.5)
+            ScrollViewReader { scroll in
+                ScrollView {
+                    lines
+                        .onGeometryChange(for: Double.self) { $0.size.height } action: { listHeight = $0 }
+                }
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.never)
+                // The bill is only as long as it has to be.
+                .frame(height: min(listHeight, ListGeometry.longestList))
+                .onChange(of: state.selected?.id) { _, id in if let id { scroll.scrollTo(id) } }
+            }
+            .clipped()
+            if state.failed { Text(Copy.couldNotSave).font(Paper.type(12.5)).foregroundStyle(Paper.red).padding(.top, 8) }
+            HStack {
+                Button(action: onNewTask) { Label(Copy.newTask, systemImage: "plus").contentShape(.rect) }
+                Spacer()
+                if state.canUndo {
+                    Button("\(Copy.dropped) · \(Copy.undo)") { state.undo() }.foregroundStyle(Paper.red)
+                }
+            }
+            .buttonStyle(.plain)
+            .font(Paper.type(14))
+            .padding(.top, 12)
+        }
+        .foregroundStyle(Paper.ink)
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 22)
+        .background {
+            TornPaper().fill(Paper.sheet).shadow(color: .black.opacity(0.28), radius: 12, y: 7)
+        }
+        .animation(.snappy, value: listHeight)
+    }
+
+    private var lines: some View {
+        VStack(spacing: 0) {
+            ForEach(state.rows) { TaskRow(row: $0, state: state, moving: $moving) }
+            if state.rows.isEmpty { Text(Copy.nothingHere).font(Paper.type(14)).foregroundStyle(Paper.quiet).padding(.vertical, 24) }
+            if state.tab == .today { events }
+        }
+        .animation(.snappy.delay(state.sinkDelay), value: state.rows.map(\.id))
+        .id(state.tab)
+        .transition(reduceMotion ? .opacity : .asymmetric(
+            insertion: .move(edge: state.movedForward ? .trailing : .leading).combined(with: .opacity),
+            removal: .opacity))
     }
 
     @ViewBuilder private var events: some View {
         if !state.app.hasCalendarAccess {
             Button(Copy.showCalendar) { Task { try? await state.app.connectCalendar() } }
-                .buttonStyle(.link)
+                .buttonStyle(.plain)
+                .font(Paper.type(12.5))
+                .underline()
+                .foregroundStyle(Paper.quiet)
                 .padding(.top, 10)
         } else if !state.app.events.isEmpty {
-            Text(Copy.calendar).font(.caption).foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 10).padding(.leading, 12)
+            Text(Copy.calendar).font(Paper.type(12, bold: true))
+                .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 10).padding(.leading, 6)
+                .foregroundStyle(Paper.quiet)
             ForEach(state.app.events) { event in
-                HStack {
-                    Text(event.title).lineLimit(1)
+                HStack(spacing: 8) {
+                    Capsule().fill(.blue.opacity(0.5)).frame(width: 4, height: 18)
+                    Text(event.title).font(Paper.type(13.5)).lineLimit(1)
                     Spacer(minLength: 8)
-                    Text(event.isAllDay ? Copy.allDay : event.start.formatted(date: .omitted, time: .shortened)).font(.caption)
+                    Text(event.isAllDay ? Copy.allDay : event.start.formatted(date: .omitted, time: .shortened)).font(Paper.type(12))
                     Button { state.accept(event) } label: {
-                        Image(systemName: "plus.circle").font(.system(size: 20)).frame(width: 40, height: 32).contentShape(.rect)
+                        Image(systemName: "plus.circle").font(.system(size: 18)).frame(width: 40, height: 30).contentShape(.rect)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(Copy.makeTask): \(event.title)")
                 }
-                .foregroundStyle(.secondary)
-                .padding(.leading, 12)
-                .padding(.trailing, 4)
+                .foregroundStyle(Paper.quiet)
+                .padding(.leading, 6)
             }
         }
     }
@@ -91,6 +141,8 @@ struct ListView: View {
         switch press.key {
         case .downArrow: state.selectNext(1)
         case .upArrow: state.selectNext(-1)
+        case .leftArrow: withAnimation(.snappy) { state.stepTab(-1) }
+        case .rightArrow: withAnimation(.snappy) { state.stepTab(1) }
         default:
             guard let row = state.selected else { return .ignored }
             switch press.characters.lowercased() {

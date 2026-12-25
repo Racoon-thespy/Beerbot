@@ -16,9 +16,29 @@ struct ListRow: Identifiable, Equatable {
 @MainActor @Observable final class ListState {
     enum Tab: CaseIterable {
         case today, week, month
+
+        /// The tab at a point along the bar.
+        static func at(_ x: Double, width: Double) -> Tab {
+            allCases[min(max(Int(x / width * Double(allCases.count)), 0), allCases.count - 1)]
+        }
+
+        var index: Int { Self.allCases.firstIndex(of: self)! }
     }
 
-    var tab = Tab.today { didSet { selectedID = nil } }
+    var tab = Tab.today {
+        didSet {
+            guard tab != oldValue else { return }
+            selectedID = nil
+            sinkDelay = 0
+            movedForward = tab.index > oldValue.index
+        }
+    }
+    /// Which way the list slides when the tab changes.
+    private(set) var movedForward = true
+    /// A ticked task stays where it is until its beer is poured.
+    private(set) var sinkDelay = 0.0
+    /// The panel grows out of him when this turns on, and back into him when it turns off.
+    var isOpen = false
     private(set) var canUndo = false
     private(set) var failed = false
     private var selectedID: UUID?
@@ -56,6 +76,10 @@ struct ListRow: Identifiable, Equatable {
     var level: Double { tab == .today ? app.mugLevel : app.barrelLevel }
     var selected: ListRow? { rows.first { $0.id == selectedID } }
 
+    func stepTab(_ step: Int) {
+        tab = Tab.allCases[min(max(tab.index + step, 0), Tab.allCases.count - 1)]
+    }
+
     func select(_ row: ListRow) { selectedID = row.id }
 
     func selectNext(_ step: Int) {
@@ -68,6 +92,7 @@ struct ListRow: Identifiable, Equatable {
     func toggle(_ row: ListRow) {
         guard row.canTick else { return }
         perform { try app.toggle(row.item) }
+        sinkDelay = row.item.isDone ? 0 : BeerFill.duration
     }
 
     func doToday(_ row: ListRow) { perform { try app.doToday(row.id) } }
@@ -98,6 +123,7 @@ struct ListRow: Identifiable, Equatable {
     }
 
     private func perform(_ change: () throws -> Void) {
+        sinkDelay = 0
         do {
             try change()
             failed = false

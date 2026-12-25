@@ -8,7 +8,6 @@ struct BarrelView: View {
 
     var body: some View {
         Picture(art: art, level: level)
-            .frame(width: 130, height: 130)
             .accessibilityHidden(true)
     }
 
