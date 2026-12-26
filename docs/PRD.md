@@ -8,7 +8,7 @@ Beerbot is a small, smug, deadpan character who hides in the top-right corner of
 
 Version 1 is a native Mac app. Windows is decided after that, and would be a separate app.
 
-The owner approved this document on 25 December 2026, then changed the mug rules, the list design and the drinking animation while it was being built. Those changes are included here. The wording used inside the app will be written later.
+The owner approved this document on 25 December 2026, then changed the mug rules, the list design and the drinking animation while it was being built. Those changes are included here. The wording was written with the owner on 26 December 2026.
 
 ## Problem and goals
 
@@ -84,6 +84,20 @@ flowchart LR
 - Today’s Google Calendar events appear greyed out under the tasks. Ticking one turns it into a task; it does not mark it done.
 - Ticking a repeating event is remembered, so it becomes a task every time.
 - Unticked events disappear when they end and never affect the beer.
+
+## What he says
+
+He talks like a sarcastic friend. Buttons and labels stay plain. Each group takes turns, so a line only comes back after the others.
+
+| Moment | Lines |
+|---|---|
+| A task needs a decision | “Three days. Sure, tomorrow then.” (only on the third day), “This one’s paying rent now.”, “Still here. Unlike your motivation.” |
+| Task ticked | “One down. Don’t get cocky.” (only the first of the day), “Look at you, doing things.”, “Finally. I was getting thirsty.”, “Wow. An adult.” |
+| Beer spilled | “I’m fine. It was only your beer.”, “Pour one out for your deadlines.” |
+| Day done | “Mug’s empty. Go home.”, “All done? Who are you?”, “Nothing left. I’m as shocked as you.”, “Fine. I’m a little proud.” |
+| Empty list | “No tasks. Suspicious.”, “Nothing here. Bold strategy.”, “Add something. I can’t drink alone.” |
+
+When he comes out by himself, the line is in a speech bubble on his left. When the list is open, it is printed at the top of the tab.
 
 ## Avatar and moods
 
