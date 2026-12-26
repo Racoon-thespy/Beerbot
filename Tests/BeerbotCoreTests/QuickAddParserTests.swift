@@ -32,6 +32,8 @@ import Testing
         Case("gym every tue", "gym", nil, nil, .weekly),
         Case("standup weekdays", "standup", nil, nil, .weekdays),
         Case("pay rent monthly", "pay rent", nil, nil, .monthly(day: 31)),
+        Case("pay rent 5 jan monthly", "pay rent", Day(2027, 1, 5), nil, .monthly(day: 5)),
+        Case("pay rent every month 5 jan", "pay rent", Day(2027, 1, 5), nil, .monthly(day: 5)),
         Case("review budget weekly", "review budget", nil, nil, .weekly),
         Case("renew passport 24 jan", "renew passport", Day(2027, 1, 24)),
         Case("renew passport Jan 24th", "renew passport", Day(2027, 1, 24)),

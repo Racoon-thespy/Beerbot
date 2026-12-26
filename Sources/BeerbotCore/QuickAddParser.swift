@@ -29,11 +29,15 @@ public func parseQuickAdd(_ text: String, today: Day, minute: Int, ignoringDate:
     guard reader.count > 0, reader.count < words.count else { return plain }
 
     let split = words.count - reader.count
+    let day = reader.resolvedDay(minuteNow: minute)
+    var repeats = reader.repeats ?? .none
+    // "monthly" alone means the end of the month. With a date, it means that day.
+    if case .monthly = repeats, let day { repeats = .monthly(day: day.day) }
     return QuickAdd(
         title: words[..<split].joined(separator: " "),
-        day: reader.resolvedDay(minuteNow: minute),
+        day: day,
         minute: reader.minute,
-        repeats: reader.repeats ?? .none,
+        repeats: repeats,
         matchedText: words[split...].joined(separator: " ")
     )
 }
