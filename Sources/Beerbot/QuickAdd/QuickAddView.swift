@@ -4,6 +4,7 @@ import SwiftUI
 struct QuickAddView: View {
     @Bindable var model: QuickAddModel
     let app: AppModel
+    let showList: () -> Void
     let close: () -> Void
 
     var body: some View {
@@ -12,6 +13,8 @@ struct QuickAddView: View {
                 if model.save() { close() }
             } onCancel: {
                 close()
+            } onDown: {
+                showList()
             }
             if let chip = QuickAddText.chip(model.parsed, today: app.day) {
                 Button { model.removeChip() } label: {
@@ -40,6 +43,7 @@ private struct QuickAddField: NSViewRepresentable {
     var matched: String?
     var onSave: () -> Void
     var onCancel: () -> Void
+    var onDown: () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -84,6 +88,8 @@ private struct QuickAddField: NSViewRepresentable {
             switch command {
             case #selector(NSResponder.insertNewline(_:)): parent.onSave()
             case #selector(NSResponder.cancelOperation(_:)): parent.onCancel()
+            // The way to the list without a mouse.
+            case #selector(NSResponder.moveDown(_:)): parent.onDown()
             default: return false
             }
             return true

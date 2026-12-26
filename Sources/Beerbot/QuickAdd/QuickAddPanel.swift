@@ -4,6 +4,7 @@ import SwiftUI
 /// Takes the keyboard without bringing Beerbot to the front, so the app in use before gets it straight back.
 @MainActor final class QuickAddPanel: NSPanel {
     let model: QuickAddModel
+    var onShowList: () -> Void = {}
 
     override var canBecomeKey: Bool { true }
 
@@ -17,7 +18,13 @@ import SwiftUI
         level = .statusBar
         hidesOnDeactivate = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        contentView = NSHostingView(rootView: QuickAddView(model: model, app: app) { [weak self] in self?.orderOut(nil) })
+        contentView = NSHostingView(rootView: QuickAddView(
+            model: model, app: app,
+            showList: { [weak self] in
+                self?.orderOut(nil)
+                self?.onShowList()
+            },
+            close: { [weak self] in self?.orderOut(nil) }))
     }
 
     func toggle() {

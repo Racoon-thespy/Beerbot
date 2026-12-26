@@ -41,6 +41,7 @@ You need macOS 26 or later and Xcode. It was last built with Xcode 27.1.
 
 Good to know:
 
+- To open the list without a mouse, press **Option+B** and then the down arrow.
 - The copy in Applications opens at login by itself. You can turn that off in settings.
 - To see calendar events, click **Connect** next to the calendar in settings and allow full access. Beerbot only reads events and never changes them.
 - Open the app from Finder, not by running the file inside it from a terminal. Otherwise macOS checks the terminal's calendar permission instead of Beerbot's.

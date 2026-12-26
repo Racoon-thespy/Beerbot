@@ -25,6 +25,7 @@ enum BeerbotApp {
     private var store: Store!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        NSApp.mainMenu = MainMenu.make()
         do {
             store = try Store(path: Self.dataPath())
             model = try AppModel(store: store, now: Date.init, timeZone: { .current }, calendar: MacCalendar())
@@ -40,6 +41,21 @@ enum BeerbotApp {
                 giveUp(error)
             }
         }
+    }
+
+    /// Opening Beerbot again, for example from Spotlight, shows the list.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        showList()
+        return false
+    }
+
+    /// The same as pushing into the corner and clicking him.
+    private func showList() {
+        guard let list, !list.isOpen else { return }
+        let mouse = NSEvent.mouseLocation
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ?? .main else { return }
+        avatar.comeOut(on: screen, for: .corner)
+        avatar.onClick()
     }
 
     private func giveUp(_ error: any Error) {
@@ -64,6 +80,7 @@ enum BeerbotApp {
         }
         avatar.onLeave = { [weak self] in self?.bubble.hide() }
         quickAdd = QuickAddPanel(app: model)
+        quickAdd.onShowList = { [weak self] in self?.showList() }
         // A new task can have a time of its own to wake up for.
         quickAdd.model.onSaved = { [weak self] in self?.clock.run() }
         list = ListPanel(app: model)
