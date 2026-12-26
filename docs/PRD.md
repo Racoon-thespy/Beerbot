@@ -87,7 +87,7 @@ flowchart LR
 
 ## Avatar and moods
 
-Beerbot is a glossy 3D character with a rounded, beer-coloured body, white gloves and a metal bottle cap for a hat. He holds a realistic glass mug by its handle, and the beer left in it shows what is left of the day.
+Beerbot is a glossy 3D character with a rounded, beer-coloured body, white gloves and a metal bottle cap for a hat. He holds a glass mug by its handle, and the beer left in it shows what is left of the day.
 
 The humour is ironic: he takes himself completely seriously, and his eyes, smile and gesture never quite match. The owner has approved the character. Ticking a task always shows the drink, and he rests in one of five faces the rest of the time.
 
@@ -203,7 +203,7 @@ The rest of the stack is **decided** too. It needs macOS 26 or newer:
 | Google Calendar | Apple’s EventKit | Uses the Google account already added to the Mac, so Beerbot needs no sign-in of its own |
 | Shortcut and opening at login | Built into macOS | No extra apps needed |
 | Typed dates such as “fri 5pm” | Apple’s date detection, plus Beerbot’s own short forms | Works offline. The short forms need their own tests |
-| Avatar | Animations made in advance, with a still picture at rest | Realistic glass and beer take too long to draw live. He cannot be turned round by dragging |
+| Avatar | Animations made in advance, with a still picture at rest | Drawing him live would use too much power. Version 1 uses a simpler look, because realistic glass and beer took too long to draw on the owner’s Mac. He cannot be turned round by dragging |
 | Beer level | Each animation made twice, with the mug and barrel empty and full, and blended by the app at the right heights | Any level can be shown. This works in the app with draft animations |
 | Corner trigger | AppKit cursor tracking | No extra apps needed. It must not clash with macOS Hot Corners, so it is part of the first test |
 
@@ -222,7 +222,6 @@ If the animations use too much power, play them less often or at fewer frames pe
 
 ## Open questions
 
-- [ ] How should the final animations be drawn? Drawing them on the graphics chip of the owner’s Mac made its graphics lock up, so that is ruled out. The choices are the processor (slow), another computer, or rebuilding him in a standard 3D program.
 - [ ] What does Beerbot say, and what do the labels and reminders say? To be written with the owner before version 1 is finished.
 
 ## Risks
@@ -236,5 +235,6 @@ If the animations use too much power, play them less often or at fewer frames pe
 1. Windows, as a separate app, if still wanted
 2. Automatic hiding during screen sharing
 3. Turning selected text from Slack or mail into a task
-4. Weekly summary, streaks and a focus timer
-5. Jira tasks and sync between computers
+4. A more realistic version of him, rebuilt in Blender
+5. Weekly summary, streaks and a focus timer
+6. Jira tasks and sync between computers
