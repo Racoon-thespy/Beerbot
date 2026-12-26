@@ -6,7 +6,7 @@ A small, smug, deadpan character who hides in the top-right corner of your Mac a
 
 ## Status
 
-In progress. The app runs on the author's Mac with draft animations. They are not in this repository yet, so a fresh copy will not run properly.
+Nearly finished. Everything in version 1 is built, and the last checks on a real Mac are in progress.
 
 - [x] Product rules approved
 - [x] Character approved
@@ -14,13 +14,40 @@ In progress. The app runs on the author's Mac with draft animations. They are no
 - [x] Tech stack finalised
 - [x] Build plan written
 - [x] Main features built
-- [ ] Final animations
-- [ ] In-app wording
+- [x] Final animations
+- [x] In-app wording
 - [ ] Version 1 tested and finished
 
-Version 1 will be a native Mac app in Swift. Windows may follow later as a separate app.
+Version 1 is a native Mac app in Swift. Windows may follow later as a separate app.
 
 What it does is in the [product requirements](docs/PRD.md). How it gets built is in the [build plan](docs/superpowers/plans/2026-12-25-beerbot-v1.md).
+
+## Build and install
+
+You need macOS 26 or later and Xcode. It was last built with Xcode 27.1.
+
+1. Get the code and build it:
+
+   ```bash
+   git clone https://github.com/Racoon-thespy/Beerbot.git
+   cd Beerbot
+   scripts/build-app.sh
+   ```
+
+2. Drag `build/Beerbot.app` into Applications and open it from there.
+3. Push your cursor into the top-right corner of the screen. He comes out. Click him to open the list.
+
+**Option+B** adds a task from any app. Try `send report fri 5pm`. You can change the shortcut in Beerbot's settings.
+
+Good to know:
+
+- The copy in Applications opens at login by itself. You can turn that off in settings.
+- To see calendar events, click **Connect** next to the calendar in settings and allow full access. Beerbot only reads events and never changes them.
+- Open the app from Finder, not by running the file inside it from a terminal. Otherwise macOS checks the terminal's calendar permission instead of Beerbot's.
+- To keep the calendar permission between builds, set `BEERBOT_SIGN_ID` to one of your signing identities before building.
+- Your tasks stay on your Mac, in `~/Library/Application Support/Beerbot`.
+
+Run the tests with `swift test`.
 
 ## Later: redraw him in Blender
 
