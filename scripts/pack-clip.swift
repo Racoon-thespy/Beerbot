@@ -4,11 +4,11 @@ import AVFoundation
 import AppKit
 
 struct Beer: Codable { var slope: Double, e: [Double], f: [Double], unit: Double, tipped: Bool? }
-struct Frame: Codable { var img: String, mug: Beer, barrel: Beer, drunk: Double?, poured: Double? }
+struct Frame: Codable { var img: String, mug: Beer, barrel: Beer?, drunk: Double?, poured: Double? }
 struct Source: Codable { var fps: Int, width: Int, height: Int, split: Int, hold: [Int]?, still: Int, frames: [Frame] }
 struct Surface: Codable { var empty: CGPoint, full: CGPoint, slope: Double, unit: Double, isTipped: Bool }
 struct Manifest: Codable {
-    var fps: Int, width: Int, height: Int, split: Int, hold: [Int]?, stillFrame: Int, mug: [Surface], barrel: [Surface]
+    var fps: Int, width: Int, height: Int, split: Int, hold: [Int]?, stillFrame: Int, mug: [Surface], barrel: [Surface]?
     var drunk: [Double]?, poured: [Double]?
 }
 
@@ -75,7 +75,7 @@ func surface(_ beer: Beer) -> Surface {
 let isDrink = source.frames[0].drunk != nil
 let manifest = Manifest(
     fps: source.fps, width: width, height: height, split: source.split, hold: source.hold, stillFrame: source.still,
-    mug: source.frames.map { surface($0.mug) }, barrel: source.frames.map { surface($0.barrel) },
+    mug: source.frames.map { surface($0.mug) }, barrel: source.frames[0].barrel == nil ? nil : source.frames.map { surface($0.barrel!) },
     drunk: isDrink ? source.frames.map { ($0.drunk! * 1000).rounded() / 1000 } : nil,
     poured: isDrink ? source.frames.map { ($0.poured! * 1000).rounded() / 1000 } : nil)
 try JSONEncoder().encode(manifest).write(to: out.appendingPathExtension("json"))

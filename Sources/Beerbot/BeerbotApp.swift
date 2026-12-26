@@ -66,6 +66,7 @@ enum BeerbotApp {
         list.onNewTask = { [weak self] in self?.quickAdd.toggle() }
         list.onSettings = { [weak self] in self?.showSettings() }
         list.onVisibilityChange = { [weak self] in
+            face.setBarrel($0)
             self?.avatar.setLarge($0)
             self?.avatar.isHeld = $0
         }

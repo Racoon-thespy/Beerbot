@@ -18,26 +18,39 @@ struct Surface: Codable {
     }
 }
 
+/// Every face is filmed twice from the same spot: with the barrel and the pipe, and with only him and his mug.
+struct Film: Hashable {
+    var mood: Mood
+    var hasBarrel: Bool
+
+    var name: String { hasBarrel ? mood.rawValue : mood.rawValue + "-alone" }
+
+    static let all = Mood.allCases.flatMap { mood in
+        [true, false].map { Film(mood: mood, hasBarrel: $0) }
+    }.filter { $0.hasBarrel || $0.mood != .drink }
+}
+
 struct ClipManifest: Codable {
     var fps: Int
     /// The size of one frame. The film is three frames wide: all empty, all full, and a mask of the insides.
     var width: Int
     var height: Int
-    /// The barrel is left of this, and his mug right of it.
+    /// The barrel is left of this, and his mug right of it. 0 without a barrel.
     var split: Int
     var hold: Range<Int>?
     /// Shown instead of the film when Reduce Motion is on.
     var stillFrame: Int
     var mug: [Surface]
-    var barrel: [Surface]
+    var barrel: [Surface]?
     /// How much of a drink has left the mug, and how much has reached the barrel, in each frame. Only for the drink.
     var drunk: [Double]?
     var poured: [Double]?
 
+    var hasBarrel: Bool { barrel != nil }
     var length: ClipLength { ClipLength(frames: mug.count, hold: hold) }
 }
 
-/// The film for one face: him, his mug, the pipe and the barrel.
+/// One film, read from its files.
 @MainActor final class Clip {
     let manifest: ClipManifest
     private let asset: AVURLAsset
@@ -49,12 +62,12 @@ struct ClipManifest: Codable {
         case noFilm(String)
     }
 
-    init(mood: Mood, in folder: URL) async throws {
-        let file = folder.appending(path: mood.rawValue)
+    init(_ film: Film, in folder: URL) async throws {
+        let file = folder.appending(path: film.name)
         manifest = try JSONDecoder().decode(
             ClipManifest.self, from: Data(contentsOf: file.appendingPathExtension("json")))
         asset = AVURLAsset(url: file.appendingPathExtension("mov"))
-        guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw Problem.noFilm(mood.rawValue) }
+        guard let track = try await asset.loadTracks(withMediaType: .video).first else { throw Problem.noFilm(film.name) }
         self.track = track
     }
 

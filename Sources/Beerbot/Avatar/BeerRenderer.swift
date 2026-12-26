@@ -15,7 +15,7 @@ import QuartzCore
 
     struct Scene {
         var mug: Surface
-        var barrel: Surface
+        var barrel: Surface?
         var split: Int
         var mugLevel: Double
         var barrelLevel: Double
@@ -85,7 +85,8 @@ import QuartzCore
     func encode(_ scene: Scene, to target: any MTLTexture) -> (any MTLCommandBuffer)? {
         guard let texture else { return nil }
         var uniforms = Uniforms(
-            barrel: Beer(scene.barrel, level: scene.barrelLevel), mug: Beer(scene.mug, level: scene.mugLevel),
+            barrel: scene.barrel.map { Beer($0, level: scene.barrelLevel) } ?? Beer(scene.mug, level: scene.mugLevel),
+            mug: Beer(scene.mug, level: scene.mugLevel),
             size: [Float(texture.width / 3), Float(texture.height)], split: Float(scene.split))
         let pass = MTLRenderPassDescriptor()
         pass.colorAttachments[0].texture = target

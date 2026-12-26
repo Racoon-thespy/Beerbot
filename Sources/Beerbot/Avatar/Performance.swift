@@ -16,6 +16,8 @@ struct Performance {
 
     private var resting: Mood
     private var isOut = false
+    /// The pipe and the barrel are only there while the list is open.
+    private var isAtBarrel = false
     private var isDrinking = false
     /// Quick ticks do not line up: however many there are, only one more drink follows.
     private var isThirsty = false
@@ -49,8 +51,17 @@ struct Performance {
         if isOut && !isDrinking { rest() }
     }
 
+    /// Without the barrel a drink ends at once.
+    mutating func setAtBarrel(_ new: Bool) {
+        isAtBarrel = new
+        guard !new, isDrinking else { return }
+        isDrinking = false
+        isThirsty = false
+        rest()
+    }
+
     mutating func drink() {
-        guard isOut else { return }
+        guard isOut, isAtBarrel else { return }
         if isDrinking { return isThirsty = true }
         isDrinking = true
         play(.drink)

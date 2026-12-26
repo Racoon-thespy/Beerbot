@@ -16,12 +16,21 @@ import Testing
         #expect(s.point(at: 1) == CGPoint(x: 20, y: 40))
     }
 
-    @Test(arguments: Mood.allCases) @MainActor func everyFaceHasACompleteClip(mood: Mood) async throws {
-        let clip = try await Clip(mood: mood, in: Self.folder)
+    @Test func onlyTheDrinkNeedsTheBarrel() {
+        #expect(Film.all.count == 2 * Mood.allCases.count - 1)
+        #expect(!Film.all.contains(Film(mood: .drink, hasBarrel: false)))
+    }
+
+    @Test(arguments: Film.all) @MainActor func everyFaceHasACompleteClip(which: Film) async throws {
+        let clip = try await Clip(which, in: Self.folder)
         let film = clip.manifest
-        #expect(film.mug.count > film.fps && film.barrel.count == film.mug.count)
+        #expect(film.mug.count > film.fps && film.barrel?.count == (which.hasBarrel ? film.mug.count : nil))
         #expect(film.mug.indices.contains(film.stillFrame))
-        #expect(film.width == film.height * 2 && (1..<film.width).contains(film.split))
+        if which.hasBarrel {
+            #expect(film.width == film.height * 2 && (1..<film.width).contains(film.split))
+        } else {
+            #expect(film.width < film.height * 2 && film.split == 0)
+        }
         if let hold = film.hold { #expect(!hold.isEmpty && hold.upperBound <= film.mug.count) }
         var count = 0
         while let image = try clip.frame(count) {
@@ -31,8 +40,20 @@ import Testing
         #expect(count == film.mug.count)
     }
 
+    /// Both films are lined up on the right, so he must stand equally far from that edge in every frame.
+    @Test(arguments: Mood.allCases.filter { $0 != .drink }) @MainActor func heDoesNotJumpWhenTheBarrelAppears(mood: Mood) async throws {
+        let wide = try await Clip(Film(mood: mood, hasBarrel: true), in: Self.folder).manifest
+        let alone = try await Clip(Film(mood: mood, hasBarrel: false), in: Self.folder).manifest
+        #expect(alone.height == wide.height && alone.fps == wide.fps && alone.hold == wide.hold && alone.stillFrame == wide.stillFrame)
+        #expect(alone.mug.count == wide.mug.count)
+        for (a, b) in zip(alone.mug, wide.mug) {
+            #expect(abs((Double(alone.width) - a.full.x) - (Double(wide.width) - b.full.x)) < 0.5)
+            #expect(abs(a.full.y - b.full.y) < 0.5)
+        }
+    }
+
     @Test @MainActor func theDrinkFilmSaysHowFarTheBeerIs() async throws {
-        let film = try await Clip(mood: .drink, in: Self.folder).manifest
+        let film = try await Clip(Film(mood: .drink, hasBarrel: true), in: Self.folder).manifest
         for part in [film.drunk, film.poured] {
             let part = try #require(part)
             #expect(part.count == film.mug.count && part.first == 0 && part.last == 1)
@@ -43,7 +64,7 @@ import Testing
     }
 
     @Test @MainActor func jumpingToAFrameShowsTheSamePictureAsPlayingToIt() async throws {
-        let clip = try await Clip(mood: .drink, in: Self.folder)
+        let clip = try await Clip(Film(mood: .drink, hasBarrel: true), in: Self.folder)
         var played: Data?
         for index in 0...41 { played = try clip.frame(index).map(pixels) }
         _ = try clip.frame(3)

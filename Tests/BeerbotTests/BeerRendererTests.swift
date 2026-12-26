@@ -27,7 +27,13 @@ import Testing
         #expect(filled(try draw(mug: 0, barrel: 0.5, unit: 40), x: 75) == 0)
     }
 
-    private func draw(mug: Double, barrel: Double, unit: Double = 0.01) throws -> [UInt8] {
+    @Test func withoutABarrelOnlyTheMugCounts() throws {
+        let picture = try draw(mug: 0.25, barrel: nil)
+        #expect(abs(filled(picture, x: 75) - 0.25) < 0.06)
+        #expect(abs(filled(picture, x: 25) - 0.25) < 0.06)
+    }
+
+    private func draw(mug: Double, barrel: Double?, unit: Double = 0.01) throws -> [UInt8] {
         let renderer = try BeerRenderer()
         renderer.load(try film())
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
@@ -38,7 +44,7 @@ import Testing
             // With a tiny unit there is no foam. Otherwise it needs room above a full mug.
             Surface(empty: CGPoint(x: x, y: 45), full: CGPoint(x: x, y: unit > 1 ? 20 : 5), slope: 0, unit: unit, isTipped: false)
         }
-        let scene = BeerRenderer.Scene(mug: surface(75), barrel: surface(25), split: 50, mugLevel: mug, barrelLevel: barrel)
+        let scene = BeerRenderer.Scene(mug: surface(75), barrel: barrel.map { _ in surface(25) }, split: barrel == nil ? 0 : 50, mugLevel: mug, barrelLevel: barrel ?? 1)
         let commands = try #require(renderer.encode(scene, to: target))
         commands.commit()
         commands.waitUntilCompleted()

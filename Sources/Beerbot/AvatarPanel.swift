@@ -53,10 +53,11 @@ enum ComeOutReason {
 
 /// Brings him out and puts him away again.
 @MainActor final class AvatarController {
-    static let size = CGSize(width: 256, height: 128)
-    /// While the list is open.
-    static let largeSize = CGSize(width: 340, height: 170)
-    /// Where he stands in the picture, from its bottom left. The barrel is on his left.
+    /// Just him and his mug.
+    nonisolated static let size = CGSize(width: 163, height: 128)
+    /// With the barrel, while the list is open.
+    nonisolated static let largeSize = CGSize(width: 340, height: 170)
+    /// Where he stands in the large picture, from its bottom left. The barrel is on his left.
     nonisolated static let feet = UnitPoint(x: 0.75, y: 0.12)
 
     /// Told when he appears and when he is gone, so that nothing animates while hidden.
@@ -84,8 +85,9 @@ enum ComeOutReason {
 
     /// Grows for the list and shrinks after it.
     func setLarge(_ large: Bool) {
+        isLarge = large
         guard isOut, let screen else { return }
-        let target = CornerGeometry.panelFrame(size: large ? Self.largeSize : Self.size, visible: screen.visibleFrame)
+        let target = CornerGeometry.panelFrame(size: currentSize, visible: screen.visibleFrame)
         // In front of the shelf he stands on.
         if large { panel.orderFrontRegardless() }
         NSAnimationContext.runAnimationGroup {
@@ -95,6 +97,8 @@ enum ComeOutReason {
         }
     }
 
+    private var isLarge = false
+    private var currentSize: CGSize { isLarge ? Self.largeSize : Self.size }
     private let panel: AvatarPanel
     private var hideTimer: Timer?
     private var screenObserver: (any NSObjectProtocol)?
@@ -122,7 +126,7 @@ enum ComeOutReason {
         if reason == .reminder { hideSoon(after: 6) }
         guard isMoving else { return }
         self.screen = screen
-        let shown = CornerGeometry.panelFrame(size: Self.size, visible: screen.visibleFrame)
+        let shown = CornerGeometry.panelFrame(size: currentSize, visible: screen.visibleFrame)
         panel.setFrame(CornerGeometry.hiddenFrame(for: shown, screens: NSScreen.screens.map(\.frame)), display: false)
         panel.alphaValue = 0
         onVisibilityChange(true)

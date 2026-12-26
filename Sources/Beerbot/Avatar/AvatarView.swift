@@ -1,9 +1,11 @@
 import AppKit
 import BeerbotCore
 
-/// Plays his faces, with the barrel beside him. Two layers take turns, so that one face can fade into the next.
+/// Plays his faces, with the barrel beside him while the list is open. Two layers take turns, so that one face can fade into the next.
 @MainActor final class AvatarView: NSView {
-    private let clips: [Mood: Clip]
+    private static let fade = 0.25
+
+    private let clips: [Film: Clip]
     private let renderer: BeerRenderer
     private let layers = [CAMetalLayer(), CAMetalLayer()]
     private var front = 0
@@ -13,28 +15,32 @@ import BeerbotCore
     private var drinks = 0
     private var timer: Timer?
     private var isOut = false
+    private var hasBarrel = false
+    /// What each layer was last used for. They keep their place while they fade.
+    private var films: [ClipManifest]
     /// What is on the front layer now.
-    private var shown: (mood: Mood, frame: Int)?
+    private var shown: (film: Film, frame: Int)?
 
     static func load(from folder: URL) async throws -> AvatarView {
-        var clips: [Mood: Clip] = [:]
-        for mood in Mood.allCases { clips[mood] = try await Clip(mood: mood, in: folder) }
+        var clips: [Film: Clip] = [:]
+        for film in Film.all { clips[film] = try await Clip(film, in: folder) }
         return try AvatarView(clips: clips)
     }
 
-    private init(clips: [Mood: Clip]) throws {
+    private init(clips: [Film: Clip]) throws {
         self.clips = clips
         renderer = try BeerRenderer()
+        // Both films of a face are equally long.
         let lengths = clips.mapValues(\.manifest.length)
-        performance = Performance(resting: .slowSip) { lengths[$0]! }
+        performance = Performance(resting: .slowSip) { lengths[Film(mood: $0, hasBarrel: true)]! }
+        let first = clips[Film(mood: .slowSip, hasBarrel: false)]!.manifest
+        films = [first, first]
         super.init(frame: NSRect(origin: .zero, size: AvatarController.size))
         wantsLayer = true
-        let film = clips[.slowSip]!.manifest
         for item in layers {
             item.device = renderer.device
             item.pixelFormat = .bgra8Unorm
             item.isOpaque = false
-            item.drawableSize = CGSize(width: film.width, height: film.height)
             item.colorspace = CGColorSpace(name: CGColorSpace.sRGB)
             item.opacity = 0
             layer?.addSublayer(item)
@@ -45,7 +51,20 @@ import BeerbotCore
 
     override func layout() {
         super.layout()
-        withoutAnimation { layers.forEach { $0.frame = bounds } }
+        withoutAnimation { layers.indices.forEach(place) }
+    }
+
+    private func place(_ index: Int) {
+        layers[index].frame = CornerGeometry.filmFrame(width: films[index].width, height: films[index].height, in: bounds)
+    }
+
+    /// The same face goes on at the same frame, and only the barrel and the pipe fade in or out.
+    func setBarrel(_ hasBarrel: Bool) {
+        self.hasBarrel = hasBarrel
+        performance.setAtBarrel(hasBarrel)
+        guard isOut else { return }
+        show()
+        startTimer()
     }
 
     func update(resting: Mood, drinks: Int, mug: Double, barrel: Double) {
@@ -80,7 +99,9 @@ import BeerbotCore
         }
     }
 
-    private var fps: Double { Double(clips[performance.mood]!.manifest.fps) }
+    private var film: Film { Film(mood: performance.mood, hasBarrel: hasBarrel) }
+    private var clip: Clip { clips[film]! }
+    private var fps: Double { Double(clip.manifest.fps) }
 
     private func startTimer() {
         guard performance.isPlaying || mug.isMoving || barrel.isMoving else { return }
@@ -109,14 +130,14 @@ import BeerbotCore
     }
 
     private func show() {
-        let mood = performance.mood, clip = clips[mood]!
-        pour(with: clip.manifest)
+        let film = film, clip = clip, manifest = clip.manifest
+        pour(with: manifest)
         // With Reduce Motion he only changes faces.
         let isStill = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-        let frame = isStill ? clip.manifest.stillFrame : performance.frame
-        // He starts again from the first frame, or pulls another face.
-        let isNewFace = shown == nil || shown!.mood != mood || (!isStill && frame == 0 && shown!.frame != 0)
-        if shown?.mood != mood || shown?.frame != frame {
+        let frame = isStill ? manifest.stillFrame : performance.frame
+        // He starts again from the first frame, pulls another face, or the barrel comes or goes.
+        let isNew = shown == nil || shown!.film != film || (!isStill && frame == 0 && shown!.frame != 0)
+        if shown?.film != film || shown?.frame != frame {
             do {
                 if let image = try clip.frame(frame) { renderer.load(image) }
             } catch {
@@ -125,15 +146,14 @@ import BeerbotCore
         } else if drawn == [mug.shown, barrel.shown] {
             return
         }
-        if isNewFace { swapLayers(fade: shown != nil) }
-        let film = clip.manifest
+        if isNew { swapLayers(to: manifest, fade: shown != nil) }
         renderer.draw(
             BeerRenderer.Scene(
-                mug: film.mug[frame], barrel: film.barrel[frame], split: film.split,
+                mug: manifest.mug[frame], barrel: manifest.barrel?[frame], split: manifest.split,
                 mugLevel: mug.shown, barrelLevel: barrel.shown),
             on: layers[front])
         drawn = [mug.shown, barrel.shown]
-        shown = (mood, frame)
+        shown = (film, frame)
     }
 
     private var drawn: [Double] = []
@@ -153,14 +173,32 @@ import BeerbotCore
         barrel.follow(poured[performance.frame])
     }
 
-    private func swapLayers(fade: Bool) {
+    private func swapLayers(to film: ClipManifest, fade: Bool) {
         let old = layers[front]
         front = 1 - front
+        films[front] = film
+        withoutAnimation {
+            layers[front].drawableSize = CGSize(width: film.width, height: film.height)
+            place(front)
+        }
+        // When only the barrel comes or goes he stays solid: the film with the barrel fades on top of the one without.
+        let isBarrelChange = fade && films[front].hasBarrel != films[1 - front].hasBarrel
+        withoutAnimation {
+            for index in layers.indices { layers[index].zPosition = films[index].hasBarrel ? 1 : 0 }
+            if isBarrelChange, !film.hasBarrel { layers[front].opacity = 1 }
+        }
         CATransaction.begin()
-        CATransaction.setAnimationDuration(0.25)
+        CATransaction.setAnimationDuration(Self.fade)
         CATransaction.setDisableActions(!fade)
         layers[front].opacity = 1
         old.opacity = 0
+        if isBarrelChange, film.hasBarrel {
+            let wait = CAKeyframeAnimation(keyPath: "opacity")
+            wait.values = [1, 0]
+            wait.keyTimes = [0, 1, 1]
+            wait.calculationMode = .discrete
+            old.add(wait, forKey: "opacity")
+        }
         CATransaction.commit()
     }
 

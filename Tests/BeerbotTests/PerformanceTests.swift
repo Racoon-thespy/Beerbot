@@ -5,8 +5,10 @@ import Testing
 
 @Suite struct PerformanceTests {
     /// 4 frames each. Proud of you keeps repeating its last 2.
-    private func make(_ resting: Mood = .slowSip) -> Performance {
-        Performance(resting: resting, lengths: { ClipLength(frames: 4, hold: $0 == .proudOfYou ? 2..<4 : nil) })
+    private func make(_ resting: Mood = .slowSip, atBarrel: Bool = true) -> Performance {
+        var p = Performance(resting: resting, lengths: { ClipLength(frames: 4, hold: $0 == .proudOfYou ? 2..<4 : nil) })
+        p.setAtBarrel(atBarrel)
+        return p
     }
 
     private func frames(_ p: inout Performance, _ count: Int) -> [String] {
@@ -30,6 +32,38 @@ import Testing
         p.advance()
         p.drink()
         #expect(p.mood == .drink && p.frame == 0 && p.isPlaying)
+    }
+
+    @Test func heOnlyDrinksAtTheBarrel() {
+        var p = make(atBarrel: false)
+        p.start()
+        p.drink()
+        #expect(p.mood == .slowSip)
+        p.setAtBarrel(true)
+        #expect(p.mood == .slowSip)
+        p.drink()
+        #expect(p.mood == .drink)
+    }
+
+    @Test func closingTheListEndsTheDrink() {
+        var p = make()
+        p.start()
+        p.drink()
+        p.drink()
+        p.setResting(.deadInside)
+        p.advance()
+        p.setAtBarrel(false)
+        #expect(p.mood == .deadInside && p.frame == 0 && p.isPlaying)
+        #expect(frames(&p, 5).last == "deadInside 3") // and no second drink
+    }
+
+    @Test func openingAndClosingTheListDoesNotRestartHisFace() {
+        var p = make()
+        p.start()
+        p.advance()
+        p.setAtBarrel(false)
+        p.setAtBarrel(true)
+        #expect(p.mood == .slowSip && p.frame == 1)
     }
 
     @Test func fiveQuickTicksAreAtMostTwoDrinks() {

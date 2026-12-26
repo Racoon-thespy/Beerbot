@@ -14,6 +14,12 @@ enum CornerGeometry {
         CGRect(x: visible.maxX - size.width - margin, y: visible.maxY - size.height - margin, width: size.width, height: size.height)
     }
 
+    /// As tall as the window and against its right edge, where he stands in every film. A wider film is cut off on the left.
+    static func filmFrame(width: Int, height: Int, in window: CGRect) -> CGRect {
+        let shown = window.height * CGFloat(width) / CGFloat(height)
+        return CGRect(x: window.maxX - shown, y: window.minY, width: shown, height: window.height)
+    }
+
     /// Just past the right edge, or the same place if another screen is there and he should fade instead.
     static func hiddenFrame(for shown: CGRect, screens: [CGRect]) -> CGRect {
         let away = shown.offsetBy(dx: shown.width + margin, dy: 0)

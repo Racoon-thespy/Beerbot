@@ -39,4 +39,15 @@ import Testing
         let onLeft = CornerGeometry.panelFrame(size: size, visible: left)
         #expect(CornerGeometry.hiddenFrame(for: onLeft, screens: [main, left]) == onLeft)
     }
+
+    @Test func theFilmFillsTheHeightAndStaysOnTheRight() {
+        let corner = CGRect(origin: .zero, size: AvatarController.size)
+        let alone = CornerGeometry.filmFrame(width: 488, height: 384, in: corner)
+        #expect(abs(alone.minX) < 1 && alone.maxX == corner.maxX && alone.height == corner.height)
+        // The barrel is out of sight until the window has grown.
+        let wide = CornerGeometry.filmFrame(width: 768, height: 384, in: corner)
+        #expect(wide.maxX == corner.maxX && wide.width == corner.height * 2)
+        let large = CGRect(origin: .zero, size: AvatarController.largeSize)
+        #expect(CornerGeometry.filmFrame(width: 768, height: 384, in: large) == large)
+    }
 }
