@@ -51,6 +51,38 @@ import Testing
         #expect(inToday(task, Day(2027, 2, 28)))
     }
 
+    @Test func doTodayBringsAnyTaskIntoToday() {
+        for task in [
+            make(startsOn: Day(2027, 1, 5)),
+            make(repeats: .weekly, startsOn: dec(21)),
+            make(repeats: .weekly, startsOn: dec(28)),
+            make(repeats: .monthly(day: 31), startsOn: dec(1)),
+        ] {
+            #expect(!inToday(task, dec(22)))
+            #expect(inToday(Decisions.doToday(task, on: dec(22)), dec(22)), "\(task.repeats)")
+        }
+    }
+
+    @Test func aRepeatPulledInStaysUntilItsPeriodEnds() {
+        let weekly = Decisions.doToday(make(repeats: .weekly, startsOn: dec(21)), on: dec(21))
+        #expect(inToday(weekly, dec(23)))
+        #expect(!inToday(weekly, dec(28)))
+        let monthly = Decisions.doToday(make(repeats: .monthly(day: 31), startsOn: dec(1)), on: dec(4))
+        #expect(inToday(monthly, dec(8)))
+        #expect(!inToday(monthly, Day(2027, 1, 4)))
+    }
+
+    @Test func aMovedRepeatComesBackOnTheDayChosen() {
+        let weekly = Decisions.move(make(repeats: .weekly, startsOn: dec(21)), to: dec(28))
+        #expect(!inToday(weekly, dec(25)))
+        #expect(inToday(weekly, dec(28)))
+        #expect(!inToday(weekly, Day(2027, 1, 4)))
+        let monthly = Decisions.move(make(repeats: .monthly(day: 5), startsOn: dec(1)), to: dec(10))
+        #expect(!inToday(monthly, dec(9)))
+        #expect(inToday(monthly, dec(10)))
+        #expect(!Planner.month([monthly], [], on: dec(9)).isEmpty)
+    }
+
     @Test func missedDailyDoesNotPileUp() {
         let task = make(repeats: .daily, startsOn: dec(21))
         let today = Planner.today([task], [], on: dec(23))

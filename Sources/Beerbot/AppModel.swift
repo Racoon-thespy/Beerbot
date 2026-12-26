@@ -207,7 +207,8 @@ final class AppModel {
 
     func doToday(_ id: UUID) throws {
         try refresh()
-        guard let task = tasks.first(where: { $0.id == id }) else { return }
+        guard let task = tasks.first(where: { $0.id == id }),
+              !done.contains(where: { $0.key == Planner.key(for: task, on: day) }) else { return }
         try store.save(Decisions.doToday(task, on: day))
         try refresh()
     }

@@ -47,7 +47,7 @@ public enum Planner {
             case .daily, .weekdays, .weekly:
                 return []
             case .monthly(let dueDay):
-                return due(dueDay, inMonthOf: day) >= task.startsOn ? [key] : []
+                return due(dueDay, inMonthOf: day) >= task.startsOn || isPulledIn(task, thisPeriodOf: day) ? [key] : []
             case .none:
                 guard task.startsOn <= day.lastOfMonth else { return [] }
                 return isCurrent(tickedOn(key), from: day.firstOfMonth, to: day.lastOfMonth) ? [key] : []
@@ -94,10 +94,30 @@ public enum Planner {
         switch task.repeats {
         case .none, .daily: true
         case .weekdays: day.isWorkday
-        case .weekly: day.weekday >= 4
+        case .weekly:
+            day.weekday >= 4 || hasBeenPulledIn(task, by: day)
         case .monthly(let dueDay):
             due(dueDay, inMonthOf: day) >= task.startsOn && due(dueDay, inMonthOf: day).adding(days: -4) <= day
+                || hasBeenPulledIn(task, by: day)
         }
+    }
+
+    static func hasLongPeriod(_ task: TaskItem) -> Bool {
+        switch task.repeats {
+        case .none, .daily, .weekdays: false
+        case .weekly, .monthly: true
+        }
+    }
+
+    /// "Do today" and Move choose a day for this week's or this month's copy.
+    private static func isPulledIn(_ task: TaskItem, thisPeriodOf day: Day) -> Bool {
+        guard let pinnedOn = task.pinnedOn else { return false }
+        return key(for: task, on: pinnedOn) == key(for: task, on: day)
+    }
+
+    /// It then stays until it is done or its period ends.
+    private static func hasBeenPulledIn(_ task: TaskItem, by day: Day) -> Bool {
+        isPulledIn(task, thisPeriodOf: day) && task.pinnedOn! <= day
     }
 
     private static func due(_ dueDay: Int, inMonthOf day: Day) -> Day {

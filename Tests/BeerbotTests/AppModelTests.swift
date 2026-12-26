@@ -227,4 +227,12 @@ func isClose(_ a: Double, _ b: Double) -> Bool { abs(a - b) < 0.0001 }
         #expect(isClose(w.model.mugLevel, 0.5))
         #expect(try w.store.mug(on: dec(24)).level == 0)
     }
+
+    @Test func doTodayLeavesADoneTaskDone() throws {
+        let w = try World(dec(24))
+        try w.add("early", day: dec(27))
+        try w.model.toggle(w.item("early"))
+        try w.model.doToday(w.item("early").task.id)
+        #expect(w.item("early").isDone)
+    }
 }

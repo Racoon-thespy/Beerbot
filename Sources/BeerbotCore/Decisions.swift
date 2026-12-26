@@ -39,6 +39,7 @@ public enum Decisions {
     public static func doToday(_ task: TaskItem, on day: Day) -> TaskItem {
         var task = task
         task.pinnedOn = day
+        task.startsOn = min(task.startsOn, day)
         return task
     }
 
@@ -46,7 +47,8 @@ public enum Decisions {
         var task = task
         task.startsOn = day
         task.moveCount += 1
-        task.pinnedOn = nil
+        // Weekly and monthly tasks have days of their own, so the chosen one has to be remembered.
+        task.pinnedOn = Planner.hasLongPeriod(task) ? day : nil
         return task
     }
 
