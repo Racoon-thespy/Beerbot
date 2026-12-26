@@ -38,7 +38,7 @@ The beer left in his mug shows what is left of today, and old tasks force a deci
 ### When he appears
 
 - He is hidden by default. Pushing the cursor into the top-right corner of the screen brings him out, just him and his mug. Clicking him opens the list, and the barrel and pipe appear beside him.
-- He also comes out silently for a few seconds when a decision is due or beer is about to spill. That is at most three times on a workday, and never when nothing is waiting.
+- He also comes out by himself for a few seconds, with a speech bubble, when a decision is due or beer has just spilled. That is at most three times on a workday, and never when nothing is waiting.
 - If he is not clicked, he hides again about 3 seconds after the cursor leaves him.
 
 ### Old tasks
@@ -97,7 +97,7 @@ He talks like a sarcastic friend. Buttons and labels stay plain. Each group take
 | Day done | “Mug’s empty. Go home.”, “All done? Who are you?”, “Nothing left. I’m as shocked as you.”, “Fine. I’m a little proud.” |
 | Empty list | “No tasks. Suspicious.”, “Nothing here. Bold strategy.”, “Add something. I can’t drink alone.” |
 
-When he comes out by himself, the line is in a speech bubble on his left. When the list is open, it is printed at the top of the tab.
+He makes no sound. When he comes out by himself, the line is in a speech bubble on his left. When he is called from the corner, he says nothing. When the list is open, it is printed at the top of the tab.
 
 ## Avatar and moods
 
@@ -118,7 +118,7 @@ The picture below is an early draft, made before the barrel and the new grip. Tr
 | Dead inside | A decision or a timed task needs attention | Holds a perfect grin, empty eyes and a stiff thumbs-up |
 | I’m fine | Beer has spilled, until the next task is ticked | Forces a grin with one drooping eye and a single tear |
 
-The drink is approved, in draft quality:
+The drink goes like this:
 
 1. He sets the mug on the bar, then lifts it until the rim is at his mouth.
 2. He tips it for two gulps. Each one sends beer through a curly glass pipe into the barrel.
@@ -218,12 +218,12 @@ The rest of the stack is **decided** too. It needs macOS 26 or newer:
 | Shortcut and opening at login | Built into macOS | No extra apps needed |
 | Typed dates such as “fri 5pm” | Apple’s date detection, plus Beerbot’s own short forms | Works offline. The short forms need their own tests |
 | Avatar | Animations made in advance, with a still picture at rest | Drawing him live would use too much power. Version 1 uses a simpler look, because realistic glass and beer took too long to draw on the owner’s Mac. He cannot be turned round by dragging |
-| Beer level | Each animation made twice, with the mug and barrel empty and full, and blended by the app at the right heights | Any level can be shown. This works in the app with draft animations |
+| Beer level | Each animation made twice, with the mug and barrel empty and full, and blended by the app at the right heights | Any level can be shown |
 | Corner trigger | AppKit cursor tracking | No extra apps needed. It must not clash with macOS Hot Corners, so it is part of the first test |
 
 Tauri and Electron were considered because one codebase could cover Mac and Windows. They were set aside once Windows became a separate, later decision.
 
-**Calendar:** the owner has added the Google account to the Mac in System Settings, but reading its events has not been tested. If that fails, the fallback is connecting to Google directly, which needs a sign-in and more building.
+**Calendar:** the owner has added the Google account to the Mac in System Settings, and Beerbot has been given permission to read its events. Whether they all show up correctly is still to be confirmed. If that fails, the fallback is connecting to Google directly, which needs a sign-in and more building.
 
 **First step:** a throwaway test of the four riskiest parts, before the real build:
 
@@ -233,10 +233,6 @@ Tauri and Electron were considered because one codebase could cover Mac and Wind
 4. The beer in the mug can show any level while an animation plays.
 
 If the animations use too much power, play them less often or at fewer frames per second.
-
-## Open questions
-
-- [ ] What does Beerbot say, and what do the labels and reminders say? To be written with the owner before version 1 is finished.
 
 ## Risks
 
