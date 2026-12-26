@@ -63,6 +63,8 @@ enum ComeOutReason {
     /// Told when he appears and when he is gone, so that nothing animates while hidden.
     var onVisibilityChange: (Bool) -> Void = { _ in }
     var onClick: () -> Void = {}
+    /// Told as soon as he starts to leave.
+    var onLeave: () -> Void = {}
     /// Keeps him out, for example while the list is open.
     var isHeld = false {
         didSet { if oldValue && !isHeld { hideSoon(after: 3) } }
@@ -78,9 +80,13 @@ enum ComeOutReason {
     private(set) var screen: NSScreen?
 
     /// Where he is once he has grown.
-    var largeFrame: NSRect {
+    var largeFrame: NSRect { place(for: Self.largeSize) }
+    /// Where he ends up in the corner, even while he is still sliding in.
+    var smallFrame: NSRect { place(for: Self.size) }
+
+    private func place(for size: CGSize) -> NSRect {
         guard let screen else { return frame }
-        return CornerGeometry.panelFrame(size: Self.largeSize, visible: screen.visibleFrame)
+        return CornerGeometry.panelFrame(size: size, visible: screen.visibleFrame)
     }
 
     /// Grows for the list and shrinks after it.
@@ -146,6 +152,7 @@ enum ComeOutReason {
         cancelHide()
         guard isOut, !isHeld else { return }
         isOut = false
+        onLeave()
         let away = CornerGeometry.hiddenFrame(for: panel.frame, screens: NSScreen.screens.map(\.frame))
         NSAnimationContext.runAnimationGroup {
             $0.duration = 0.25
@@ -164,6 +171,7 @@ enum ComeOutReason {
     private func putAway() {
         cancelHide()
         isOut = false
+        onLeave()
         panel.orderOut(nil)
         onVisibilityChange(false)
     }

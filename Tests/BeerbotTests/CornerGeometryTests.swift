@@ -50,4 +50,11 @@ import Testing
         let large = CGRect(origin: .zero, size: AvatarController.largeSize)
         #expect(CornerGeometry.filmFrame(width: 768, height: 384, in: large) == large)
     }
+
+    @Test func bubblePointsAtHimFromTheLeft() {
+        let him = CGRect(x: 1269, y: 764, width: 163, height: 128)
+        let bubble = CornerGeometry.bubbleFrame(size: CGSize(width: 200, height: 50), beside: him)
+        #expect(bubble.maxX > him.minX && bubble.maxX < him.minX + 20)
+        #expect(bubble.minY > him.minY && bubble.maxY < him.maxY)
+    }
 }

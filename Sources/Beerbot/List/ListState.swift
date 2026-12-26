@@ -39,6 +39,8 @@ struct ListRow: Identifiable, Equatable {
     private(set) var sinkDelay = 0.0
     /// The panel grows out of him when this turns on, and back into him when it turns off.
     var isOpen = false
+    /// Shown when there are no tasks. Picked once each time the list opens.
+    var emptyLine = ""
     private(set) var canUndo = false
     private(set) var failed = false
     private var selectedID: UUID?

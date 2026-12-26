@@ -1,6 +1,17 @@
-/// Every word the owner can see. Plain placeholders for now: the final wording is written with the owner.
+/// Every word the owner can see. He is the sarcastic one: buttons and labels stay plain.
 enum Copy {
     static let avatarLabel = "Beerbot"
+
+    // What he says. He takes turns through each group.
+    static let onThirdDay = ["Three days. Sure, tomorrow then."]
+    static let waiting = ["This one’s paying rent now.", "Still here. Unlike your motivation."]
+    static let firstTicked = ["One down. Don’t get cocky."]
+    static let ticked = ["Look at you, doing things.", "Finally. I was getting thirsty.", "Wow. An adult."]
+    static let dayDone = [
+        "Mug’s empty. Go home.", "All done? Who are you?", "Nothing left. I’m as shocked as you.", "Fine. I’m a little proud.",
+    ]
+    static let spilled = ["I’m fine. It was only your beer.", "Pour one out for your deadlines."]
+    static let emptyList = ["No tasks. Suspicious.", "Nothing here. Bold strategy.", "Add something. I can’t drink alone."]
 
     // Quick add
     static let quickAddPrompt = "New task"
@@ -24,7 +35,6 @@ enum Copy {
     static let undo = "Undo"
     static let settings = "Settings"
     static let newTask = "New task"
-    static let nothingHere = "Nothing here"
     static let calendar = "Calendar"
     static let showCalendar = "Show calendar events"
     static let allDay = "All day"

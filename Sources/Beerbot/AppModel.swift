@@ -20,6 +20,9 @@ final class AppModel {
     /// Goes up by one each time he should take a drink.
     private(set) var drinks = 0
     private(set) var day: Day
+    /// What he is saying, and why.
+    private(set) var line: String?
+    private(set) var moment: Moment?
 
     var decisionsWaiting: Int { today.count(where: \.needsDecision) }
 
@@ -32,6 +35,7 @@ final class AppModel {
     @ObservationIgnored private var mug = BeerLedger()
     @ObservationIgnored private var barrel = BeerLedger()
     @ObservationIgnored private var lastDrop: Drop?
+    @ObservationIgnored private var voice = Voice()
 
     private struct Drop {
         var task: TaskItem
@@ -81,6 +85,43 @@ final class AppModel {
         barrelLevel = barrel.level
         mood = restingMood(MoodInput(
             today: today, day: day, minute: minute, spilledSinceLastTick: try store.state(Self.spilledKey) != nil))
+        if let moment, !isTrue(moment) { say(situation) }
+    }
+
+    // MARK: Talking
+
+    /// Says something about how things stand, or nothing if there is nothing to say.
+    func speak() { say(situation) }
+
+    func speak(at slot: ReminderSlot) {
+        say(slot == .spill ? .spilled : waitingDays.map { .waiting(days: $0) } ?? situation)
+    }
+
+    func emptyLine() -> String { voice.line(for: .emptyList) }
+
+    /// Matches the face he makes.
+    private var situation: Moment? {
+        if mood == .imFine { return .spilled }
+        if let waitingDays { return .waiting(days: waitingDays) }
+        return mood == .proudOfYou ? .dayDone : nil
+    }
+
+    private var waitingDays: Int? {
+        today.filter(\.needsDecision).map { max(Decisions.age(of: $0.task, on: day), Decisions.misses(of: $0.task, done, on: day)) }.max()
+    }
+
+    private func isTrue(_ moment: Moment) -> Bool {
+        switch moment {
+        case .waiting(let days): waitingDays == days
+        case .spilled: mood == .imFine
+        case .dayDone: mood == .proudOfYou
+        case .ticked, .emptyList: true
+        }
+    }
+
+    private func say(_ moment: Moment?) {
+        self.moment = moment
+        line = moment.map { voice.line(for: $0) }
     }
 
     func add(_ q: QuickAdd) throws {
@@ -151,6 +192,7 @@ final class AppModel {
         try store.setState(Self.spilledKey, nil)
         try refresh()
         drinks += 1
+        say(isInToday && mood == .proudOfYou ? .dayDone : .ticked(isFirst: isInToday && today.count(where: \.isDone) == 1))
     }
 
     private func untick(_ tick: Completion) throws {
@@ -160,6 +202,7 @@ final class AppModel {
         barrel.untick(tick.key)
         try store.uncomplete(tick.key, task: task, mug: mug, barrel: barrel, day: day)
         try refresh()
+        speak()
     }
 
     func doToday(_ id: UUID) throws {
@@ -219,6 +262,7 @@ final class AppModel {
         try store.saveMug(mug, on: day)
         try store.setState(Self.spilledKey, day.iso)
         try refresh()
+        say(.spilled)
     }
 
     private static func open(_ list: [ListedTask]) -> Int { list.count { !$0.isDone } }

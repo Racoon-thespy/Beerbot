@@ -14,6 +14,11 @@ enum CornerGeometry {
         CGRect(x: visible.maxX - size.width - margin, y: visible.maxY - size.height - margin, width: size.width, height: size.height)
     }
 
+    /// On his left, with its tail just reaching into his window, where the film is still empty.
+    static func bubbleFrame(size: CGSize, beside him: CGRect) -> CGRect {
+        CGRect(x: him.minX + 14 - size.width, y: him.minY + him.height * 0.6 - size.height / 2, width: size.width, height: size.height)
+    }
+
     /// As tall as the window and against its right edge, where he stands in every film. A wider film is cut off on the left.
     static func filmFrame(width: Int, height: Int, in window: CGRect) -> CGRect {
         let shown = window.height * CGFloat(width) / CGFloat(height)

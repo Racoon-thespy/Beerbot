@@ -43,15 +43,26 @@ struct ListView: View {
                 Button(Copy.settings, systemImage: "gearshape", action: onSettings)
                     .labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Paper.quiet)
             }
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Text(Copy.count(state.doneCount, state.totalCount)).font(Paper.type(20, bold: true)).contentTransition(.numericText())
-                Text(Copy.left(state.totalCount - state.doneCount)).font(Paper.type(13)).foregroundStyle(Paper.quiet)
-                Spacer()
+            if let line = state.app.line {
+                Text("\u{201C}\(line)\u{201D}")
+                    .font(Paper.type(14)).foregroundStyle(Paper.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 12)
+                    .id(line)
+                    .transition(.opacity)
             }
-            .padding(.top, 12)
-            .padding(.bottom, 8)
-            .accessibilityElement(children: .combine)
-            Perforation(opacity: 0.5)
+            if state.totalCount > 0 {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(Copy.count(state.doneCount, state.totalCount)).font(Paper.type(20, bold: true)).contentTransition(.numericText())
+                    Text(Copy.left(state.totalCount - state.doneCount)).font(Paper.type(13)).foregroundStyle(Paper.quiet)
+                    Spacer()
+                }
+                .padding(.top, 12)
+                .padding(.bottom, 8)
+                .accessibilityElement(children: .combine)
+            }
+            Perforation(opacity: 0.5).padding(.top, state.totalCount > 0 ? 0 : 12)
             ScrollViewReader { scroll in
                 ScrollView {
                     lines
@@ -84,12 +95,13 @@ struct ListView: View {
             TornPaper().fill(Paper.sheet).shadow(color: .black.opacity(0.28), radius: 12, y: 7)
         }
         .animation(.snappy, value: listHeight)
+        .animation(.snappy, value: state.app.line)
     }
 
     private var lines: some View {
         VStack(spacing: 0) {
             ForEach(state.rows) { TaskRow(row: $0, state: state, moving: $moving) }
-            if state.rows.isEmpty { Text(Copy.nothingHere).font(Paper.type(14)).foregroundStyle(Paper.quiet).padding(.vertical, 24) }
+            if state.rows.isEmpty { Text(state.emptyLine).font(Paper.type(14)).foregroundStyle(Paper.quiet).padding(.vertical, 24) }
             if state.tab == .today { events }
         }
         .animation(.snappy.delay(state.sinkDelay), value: state.rows.map(\.id))

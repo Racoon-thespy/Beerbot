@@ -19,6 +19,7 @@ enum BeerbotApp {
     private var clock: Clock!
     private var quickAdd: QuickAddPanel!
     private var list: ListPanel!
+    private let bubble = SpeechBubble()
     private let hotKey = HotKey()
     private let settings = SettingsWindow()
     private var store: Store!
@@ -54,11 +55,14 @@ enum BeerbotApp {
             onHit: { [weak self] in self?.avatar.comeOut(on: $0, for: .corner) },
             onLeave: { [weak self] in self?.avatar.cursorLeftCorner() })
         corner.start()
-        clock.onReminder = { [weak self] _ in
-            guard let screen = NSScreen.main else { return }
-            self?.avatar.comeOut(on: screen, for: .reminder)
+        clock.onReminder = { [weak self] slot in
+            guard let self, let screen = NSScreen.main else { return }
+            model.speak(at: slot)
+            avatar.comeOut(on: screen, for: .reminder)
+            // With the list open, the line is on the bill.
+            if !list.isOpen, let line = model.line { bubble.show(line, beside: avatar.smallFrame) }
         }
-        clock.start()
+        avatar.onLeave = { [weak self] in self?.bubble.hide() }
         quickAdd = QuickAddPanel(app: model)
         // A new task can have a time of its own to wake up for.
         quickAdd.model.onSaved = { [weak self] in self?.clock.run() }
@@ -73,8 +77,14 @@ enum BeerbotApp {
         list.state.onChange = { [weak self] in self?.clock.run() }
         avatar.onClick = { [weak self] in
             guard let self else { return }
+            // What he just said moves from the bubble to the bill.
+            if !list.isOpen, !bubble.isShowing { model.speak() }
+            bubble.hide()
             list.toggle(under: avatar.largeFrame)
         }
+        bubble.onClick = avatar.onClick
+        // Last, because it can bring him out at once.
+        clock.start()
         do {
             try useShortcut(Shortcut.saved(in: store))
         } catch {

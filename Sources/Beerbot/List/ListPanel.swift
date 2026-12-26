@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Where the panel goes, and the point in it that it grows out of.
 struct ListGeometry {
-    static let size = CGSize(width: 370, height: 625)
+    static let size = CGSize(width: 370, height: 665)
     /// Longer lists scroll.
     static let longestList = 420.0
 
@@ -28,7 +28,7 @@ struct ListGeometry {
     var onVisibilityChange: (Bool) -> Void = { _ in }
 
     private var outsideClicks: Any?
-    private var isOpen = false
+    private(set) var isOpen = false
 
     override var canBecomeKey: Bool { true }
 
@@ -52,6 +52,7 @@ struct ListGeometry {
         // Built again each time, so it opens on Today with the keyboard ready.
         state.tab = .today
         state.isOpen = false
+        state.emptyLine = state.app.emptyLine()
         let place = ListGeometry(avatar: avatar)
         contentView = NSHostingView(rootView: ListView(
             state: state,
