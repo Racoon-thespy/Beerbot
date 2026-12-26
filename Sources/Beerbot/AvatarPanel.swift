@@ -128,6 +128,8 @@ enum ComeOutReason {
     func comeOut(on screen: NSScreen, for reason: ComeOutReason) {
         cancelHide()
         let isMoving = !isOut || self.screen != screen
+        // Off to another screen: what he said here goes with him.
+        if isOut && isMoving { onLeave() }
         isOut = true
         if reason == .reminder { hideSoon(after: 6) }
         guard isMoving else { return }
