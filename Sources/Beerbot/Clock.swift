@@ -1,8 +1,9 @@
 import AppKit
 import BeerbotCore
 import BeerbotStore
+import EventKit
 
-/// Wakes up when something can happen: a reminder, a task's own time, or a new day.
+/// Wakes up when something can happen: a reminder, a task's own time, the end of an event, or a new day.
 @MainActor final class Clock {
     var onReminder: ((ReminderSlot) -> Void)?
 
@@ -57,6 +58,9 @@ import BeerbotStore
         observe(.default, .NSSystemClockDidChange)
         observe(.default, .NSSystemTimeZoneDidChange)
         observe(.default, .NSCalendarDayChanged)
+        observe(.default, .EKEventStoreChanged)
+        // Back from System Settings, where calendar access may have changed.
+        observe(.default, NSApplication.didBecomeActiveNotification)
         run()
     }
 
@@ -64,7 +68,7 @@ import BeerbotStore
     func run() {
         do { try check() } catch { NSLog("Beerbot could not check the time: \(error)") }
         timer?.invalidate()
-        let next = Self.nextCheck(after: model.minute, dueMinutes: model.today.filter { !$0.isDone }.compactMap(\.task.dueMinute))
+        let next = Self.nextCheck(after: model.minute, dueMinutes: model.wakeMinutes)
         let calendar = Calendar.current
         let midnight = calendar.startOfDay(for: Date())
         let date = next == 1440

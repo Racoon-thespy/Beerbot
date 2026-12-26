@@ -1,5 +1,6 @@
 import BeerbotCore
 import BeerbotStore
+import EventKit
 import Foundation
 import Testing
 @testable import Beerbot
@@ -136,5 +137,32 @@ import Testing
         calendar.events = []
         try w.model.refresh()
         #expect(w.model.today.map(\.task.title) == ["Event a"])
+    }
+
+    @Test func theClockWakesWhenAnEventEnds() throws {
+        let w = try world()
+        calendar.events = [event(w, "a", hour: 9), event(w, "late", hour: 23)]
+        try w.model.refresh()
+        #expect(w.model.wakeMinutes.contains(600))
+        #expect(!w.model.wakeMinutes.contains(0))
+    }
+
+    @Test func aChangeInTheCalendarShowsAtOnce() throws {
+        let w = try world()
+        let clock = Clock(model: w.model, store: w.store)
+        clock.start()
+        calendar.events = [event(w, "new")]
+        NotificationCenter.default.post(name: .EKEventStoreChanged, object: nil)
+        #expect(w.model.events.map(\.id) == ["new"])
+    }
+
+    @Test func theRefusalGoesAwayOnceAccessIsGiven() async throws {
+        let w = try world()
+        calendar.allowed = false
+        try await w.model.connectCalendar()
+        #expect(w.model.calendarRefused)
+        calendar.allowed = true
+        try w.model.refresh()
+        #expect(!w.model.calendarRefused)
     }
 }

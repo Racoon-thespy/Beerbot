@@ -12,6 +12,8 @@ final class AppModel {
     /// Today's calendar events that are not tasks and have not ended.
     private(set) var events: [CalendarEvent] = []
     private(set) var hasCalendarAccess = false
+    /// Access was asked for and not given.
+    private(set) var calendarRefused = false
     /// What is left to drink today.
     private(set) var mugLevel = 1.0
     /// What he drank this week.
@@ -60,6 +62,12 @@ final class AppModel {
 
     /// Minutes after midnight.
     var minute: Int { minutes(of: now()) }
+
+    /// When something on today's list changes by itself, in minutes after midnight.
+    var wakeMinutes: [Int] {
+        let ends = events.map(\.end).filter { Day($0, in: timeZone()) == day }
+        return today.filter { !$0.isDone }.compactMap(\.task.dueMinute) + ends.map(minutes)
+    }
 
     private func minutes(of date: Date) -> Int {
         var calendar = Calendar(identifier: .gregorian)
@@ -136,6 +144,7 @@ final class AppModel {
     /// Remembered events become tasks by themselves. The rest are only shown.
     private func readCalendar() throws {
         hasCalendarAccess = calendar?.hasAccess ?? false
+        if hasCalendarAccess { calendarRefused = false }
         guard let calendar, hasCalendarAccess else { return events = [] }
         let found = calendar.events(on: day, in: timeZone())
         let remembered = try store.rememberedEvents()
@@ -153,7 +162,7 @@ final class AppModel {
     }
 
     func connectCalendar() async throws {
-        _ = await calendar?.requestAccess()
+        calendarRefused = await calendar?.requestAccess() == false
         try refresh()
     }
 

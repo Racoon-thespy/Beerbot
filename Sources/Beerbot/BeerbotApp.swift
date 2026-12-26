@@ -77,6 +77,8 @@ enum BeerbotApp {
         list.state.onChange = { [weak self] in self?.clock.run() }
         avatar.onClick = { [weak self] in
             guard let self else { return }
+            // Events and permissions may have changed without a word.
+            if !list.isOpen { clock.run() }
             // What he just said moves from the bubble to the bill.
             if !list.isOpen, !bubble.isShowing { model.speak() }
             bubble.hide()

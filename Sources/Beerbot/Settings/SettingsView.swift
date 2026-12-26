@@ -75,14 +75,13 @@ struct SettingsView: View {
                     Button(Copy.connect) {
                         Task {
                             try? await app.connectCalendar()
-                            // macOS only asks once. After a no, it has to be changed there.
-                            if !app.hasCalendarAccess { problem = Copy.calendarRefused }
                         }
                     }
                 }
             }
             LabeledContent(Copy.tasks) { Button(Copy.export) { export() } }
-            if let problem { Text(problem).font(.callout).foregroundStyle(.red) }
+            // macOS only asks once. After a no, it has to be changed there.
+            if let problem = problem ?? (app.calendarRefused ? Copy.calendarRefused : nil) { Text(problem).font(.callout).foregroundStyle(.red) }
             Button(Copy.quit) { NSApp.terminate(nil) }
         }
         .formStyle(.grouped)
