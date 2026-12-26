@@ -27,7 +27,7 @@ Every row of "Version 1 requirements" in the [PRD](PRD.md), checked on the owner
 | Calendar | Everything else works without permission | Tests pass | `noPermissionStillWorks` |
 | New day | Sleeping overnight or changing time zone | Tests pass | `overnightSleep`, `travelWestDoesNotRefill` |
 | Data | Nothing saved is lost on quitting; export works | Tests pass | `everythingIsStillThereAfterARestart`, `failedCompleteChangesNothing`, `exportHasEveryTask` |
-| Battery | Under 1% CPU at rest | To check | |
+| Battery | Under 1% CPU at rest | To check | 2026-12-26, 5 minutes: 0 to 0.5% for the first 4 min 40 s, then 8 to 17% for 20 s, most likely while he was in use. Memory 43 MB. Still to measure: out in the corner, not moving |
 | Access | Add, tick and drop with the keyboard and VoiceOver | To check | |
 | Avatar | Clear on light, dark and busy wallpapers | To check | Final films approved in the app on 2026-12-26 |
 | Privacy | How he looks while the screen is shared | To check | |

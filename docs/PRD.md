@@ -70,11 +70,13 @@ flowchart LR
 
 - The list has Today, Week and Month tabs. While the list is open, the barrel stands beside him on all three, and the Week tab includes the daily tasks. Repeating tasks reset at the start of each period, and weeks start on Monday.
 - A missed daily task does not pile up. The next day brings one fresh copy, and three misses in a row trigger a decision.
-- Weekly tasks also appear in Today from Thursday until they are done or the week ends. Monthly ones appear for the last 5 days of the month.
+- Weekly tasks also appear in Today from Thursday until they are done or the week ends. Monthly ones appear for the last 5 days of the month. With a date, such as “pay rent 5 jan monthly”, they repeat on that day and appear from 4 days before it.
+- Do today brings any task into Today at once. A weekly or monthly task that is moved comes back on the day chosen.
 
 ### The list
 
 - The list looks like a bar tab: he and the barrel stand on a wooden shelf, and a paper bill hangs below it. Old tasks are in red.
+- Without a mouse, the down arrow in quick add opens it, and so does opening Beerbot again from Spotlight.
 - It grows out of him when he is clicked, and shrinks back into him when it closes. He is a little larger while it is open.
 - The tabs can be tapped, or changed by gliding across them.
 - Ticking a task fills its bottle cap with beer.
