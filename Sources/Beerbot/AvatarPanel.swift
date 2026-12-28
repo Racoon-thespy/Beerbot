@@ -107,7 +107,7 @@ enum ComeOutReason {
 
     private var isLarge = false
     private var currentSize: CGSize { isLarge ? Self.largeSize : Self.size }
-    private let panel: AvatarPanel
+    private var panel: AvatarPanel
     private var hideTimer: Timer?
     private var screenObserver: (any NSObjectProtocol)?
 
@@ -141,6 +141,7 @@ enum ComeOutReason {
         guard isMoving else { return }
         self.screen = screen
         let shown = CornerGeometry.panelFrame(size: currentSize, visible: screen.visibleFrame)
+        renewPanel()
         panel.setFrame(CornerGeometry.hiddenFrame(for: shown, screens: NSScreen.screens.map(\.frame)), display: false)
         panel.alphaValue = 0
         onVisibilityChange(true)
@@ -151,6 +152,15 @@ enum ComeOutReason {
             panel.animator().setFrame(shown, display: true)
             panel.animator().alphaValue = 1
         }
+    }
+
+    /// macOS can tie a hidden window to one desktop, and he would never be seen over a full-screen app again.
+    /// Nothing frees such a window, but a new one is always fine.
+    private func renewPanel() {
+        guard let view = panel.contentView else { return }
+        panel.orderOut(nil)
+        panel.contentView = nil
+        panel = AvatarPanel(content: view)
     }
 
     /// The cursor left the corner. He waits a moment in case it is on its way to him.
