@@ -20,7 +20,7 @@ Nearly finished. Everything in version 1 is built, and the last checks on a real
 
 Version 1 is a native Mac app in Swift. Windows may follow later as a separate app.
 
-What it does is in the [product requirements](docs/PRD.md). How it gets built is in the [build plan](docs/superpowers/plans/2026-12-25-beerbot-v1.md).
+What it does is in the [product requirements](docs/PRD.md). How it gets built is in the [build plan](docs/superpowers/plans/2026-12-25-beerbot-v1.md). The weekly report has a [design](docs/superpowers/specs/2026-12-28-weekly-report-design.md) and a [plan](docs/superpowers/plans/2026-12-28-weekly-report.md) of its own.
 
 ## Build and install
 
@@ -40,6 +40,8 @@ You need macOS 26 or later and Xcode. It was last built with Xcode 27.1.
 **Option+B** adds a task from any app. Try `send report fri 5pm`. You can change the shortcut in Beerbot's settings.
 
 If a task for today is still open five hours after you added it, he comes out and asks about it, between 9 am and 10 pm.
+
+On Thursday at 9 pm he brings a report of your last 7 days. You can open it any time with the **Report** link on the **Week** tab, look at earlier weeks, and copy a plain list for work. Tasks with `#me` in them are personal and stay out of that copy: `gym fri #me`.
 
 To add something for this week or this month, open the **Week** or **Month** tab first and click **New task**. To make it repeat, end it with `daily`, `weekly` or `monthly`.
 

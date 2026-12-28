@@ -58,6 +58,16 @@ flowchart LR
 - Weekends do not count towards the 3 days, and nothing spills on a Saturday or Sunday. A task added on Friday goes flat on Wednesday.
 - Each move makes a task send 25% less beer to the barrel when it is finally done: 75% after one move, 50% after two, 25% after three and nothing after four. The task shows how often it has moved.
 
+### Weekly report (version 2)
+
+- On Thursday at 9 pm he comes out for 15 seconds with one line. Clicking him then opens the report. If the screen is locked or off, he comes the next time he can be seen between 9 am and 10 pm, but not once the next Thursday has started. He comes once per report, and not at all for a week with nothing in it.
+- A report covers Friday to Thursday. The barrel still runs from Monday to Sunday, so the report does not show it.
+- It has finished out of total, the best day, what is still open, dropped tasks, spilled beer, up to 3 tasks that keep getting moved, and his verdict.
+- Finished counts every tick, so a daily task can count 7 times. Still open is what was open on Thursday evening, plus daily tasks missed on the days before. Total is these two together.
+- The **Report** link on the Week tab opens the week so far, and the arrows go to earlier weeks. A week is saved when it is over and does not change after that.
+- **Copy for work** copies a plain list: finished tasks by day, then what is still open. It has no jokes and no personal tasks.
+- Typing `#me` anywhere in the box makes a task personal. Right-clicking a task switches it on or off. Personal tasks do count in the report itself.
+
 ### Mug and barrel
 
 - The mug is today and starts full each morning. The barrel is the whole week, daily tasks included, and starts empty on Monday.
@@ -251,5 +261,5 @@ If the animations use too much power, play them less often or at fewer frames pe
 2. Automatic hiding during screen sharing
 3. Turning selected text from Slack or mail into a task
 4. A more realistic version of him, rebuilt in Blender
-5. Weekly summary, streaks and a focus timer
+5. Streaks and a focus timer
 6. Jira tasks and sync between computers
