@@ -5,16 +5,21 @@ import SwiftUI
 @MainActor final class SpeechBubble {
     var onClick: () -> Void = {}
     private(set) var isShowing = false
-    private let panel = AvatarPanel(content: NSView())
+    private(set) var window = AvatarPanel(content: NSView())
 
     func show(_ line: String, beside him: NSRect) {
         let content = BubbleContent(rootView: BubbleView(line: line))
         content.onClick = { [weak self] in self?.onClick() }
-        panel.contentView = content
-        panel.setFrame(CornerGeometry.bubbleFrame(size: content.fittingSize, beside: him), display: true)
-        if !isShowing { panel.alphaValue = 0 }
+        if !isShowing {
+            // The last one may still be fading.
+            window.orderOut(nil)
+            window = AvatarPanel(content: content)
+            window.alphaValue = 0
+        }
+        window.contentView = content
+        window.setFrame(CornerGeometry.bubbleFrame(size: content.fittingSize, beside: him), display: true)
         isShowing = true
-        panel.orderFrontRegardless()
+        window.orderFrontRegardless()
         // He arrives first, then he talks.
         fade(to: 1, after: 0.4)
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [
@@ -34,11 +39,11 @@ import SwiftUI
             guard let self, isShowing == (alpha == 1) else { return }
             NSAnimationContext.runAnimationGroup {
                 $0.duration = 0.2
-                self.panel.animator().alphaValue = alpha
+                self.window.animator().alphaValue = alpha
             } completionHandler: { [weak self] in
                 MainActor.assumeIsolated {
                     guard let self, !self.isShowing else { return }
-                    self.panel.orderOut(nil)
+                    self.window.orderOut(nil)
                 }
             }
         }
