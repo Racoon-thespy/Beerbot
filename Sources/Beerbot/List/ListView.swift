@@ -37,6 +37,21 @@ struct ListView: View {
     }
 
     private var bill: some View {
+        Group {
+            if let report = state.report { ReportView(state: state, report: report) } else { list }
+        }
+        .foregroundStyle(Paper.ink)
+        .padding(.horizontal, 16)
+        .padding(.top, 14)
+        .padding(.bottom, 22)
+        .background {
+            TornPaper().fill(Paper.sheet).shadow(color: .black.opacity(0.28), radius: 12, y: 7)
+        }
+        .animation(.snappy, value: listHeight)
+        .animation(.snappy, value: state.app.line)
+    }
+
+    private var list: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 TabGlider(tab: $state.tab)
@@ -81,21 +96,16 @@ struct ListView: View {
                 Spacer()
                 if state.canUndo {
                     Button("\(Copy.dropped) · \(Copy.undo)") { state.undo() }.foregroundStyle(Paper.red)
+                } else if state.tab == .week {
+                    Button { withAnimation(.snappy) { state.openReport(nil) } } label: {
+                        Text(Copy.report).underline().contentShape(.rect)
+                    }
                 }
             }
             .buttonStyle(.plain)
             .font(Paper.type(14))
             .padding(.top, 12)
         }
-        .foregroundStyle(Paper.ink)
-        .padding(.horizontal, 16)
-        .padding(.top, 14)
-        .padding(.bottom, 22)
-        .background {
-            TornPaper().fill(Paper.sheet).shadow(color: .black.opacity(0.28), radius: 12, y: 7)
-        }
-        .animation(.snappy, value: listHeight)
-        .animation(.snappy, value: state.app.line)
     }
 
     private var lines: some View {
@@ -143,6 +153,14 @@ struct ListView: View {
 
     private func keyPressed(_ press: KeyPress) -> KeyPress.Result {
         guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
+        if state.report != nil {
+            switch press.key {
+            case .leftArrow: withAnimation(.snappy) { state.stepReport(-1) }
+            case .rightArrow: withAnimation(.snappy) { state.stepReport(1) }
+            default: return .ignored
+            }
+            return .handled
+        }
         switch press.key {
         case .downArrow: state.selectNext(1)
         case .upArrow: state.selectNext(-1)

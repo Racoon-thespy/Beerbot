@@ -184,6 +184,7 @@ final class AppModel {
     func speak(about names: [String]) { say(.nudge(names)) }
 
     func emptyLine() -> String { voice.line(for: .emptyList) }
+    func verdict(on report: WeekReport) -> String { voice.line(for: .report(finished: report.finished.count, total: report.total)) }
 
     /// Matches the face he makes.
     private var situation: Moment? {
@@ -201,7 +202,7 @@ final class AppModel {
         case .waiting(let days): waitingDays == days
         case .spilled: mood == .imFine
         case .dayDone: mood == .proudOfYou
-        case .ticked, .emptyList: true
+        case .ticked, .emptyList, .report: true
         case .nudge(let names): names.allSatisfy { name in today.contains { !$0.isDone && $0.task.title == name } }
         }
     }

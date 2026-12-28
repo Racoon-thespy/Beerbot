@@ -63,6 +63,21 @@ enum Copy {
     static func moved(_ times: Int) -> String { times == 1 ? "moved once" : "moved \(times) times" }
 
     // Report
+    static let report = "Report"
+    static let reportEverything = ["Everything. Who did you pay?", "Clean bill. Suspicious."]
+    static let reportMost = ["Not bad. I’ve seen worse. From you.", "Mostly done. Like most things you start."]
+    static let reportSome = ["Well, you tried. Some of the time.", "The list won this week."]
+    static let reportNothing = ["Zero. Bold week.", "I stayed sober. Thanks for that."]
+    static let finished = "finished"
+    static let bestDay = "Best day"
+    static let spilledBeer = "Beer spilled"
+    static let oftenMoved = "Keeps getting moved"
+    static let copyForWork = "Copy for work"
+    static let copied = "Copied"
+    static let couldNotCopy = "Could not copy"
+    static let weekBefore = "Week before"
+    static let weekAfter = "Week after"
+    static func times(_ count: Int) -> String { count == 1 ? "1 time" : "\(count) times" }
     static func week(_ dates: String) -> String { "Week of \(dates)" }
     static let stillOpen = "Still open"
 

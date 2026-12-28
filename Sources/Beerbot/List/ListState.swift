@@ -1,5 +1,5 @@
+import AppKit
 import BeerbotCore
-import Foundation
 import Observation
 
 /// One line of the list. In Week, all copies of a daily task share a line.
@@ -48,6 +48,7 @@ struct ListRow: Identifiable, Equatable {
     let app: AppModel
     @ObservationIgnored var onChange: () -> Void = {}
     @ObservationIgnored private var undoTimer: Timer?
+    @ObservationIgnored private var copyTimer: Timer?
 
     init(app: AppModel) { self.app = app }
 
@@ -123,6 +124,63 @@ struct ListRow: Identifiable, Equatable {
         undoTimer?.invalidate()
         undoTimer = nil
         canUndo = false
+    }
+
+    // MARK: Report
+
+    /// The week being looked at. Nothing means that the list is shown.
+    private(set) var report: WeekReport?
+    var reportDay: Day? { report?.lastDay }
+    private(set) var verdict = ""
+    private(set) var hasCopied = false
+
+    /// Opens the current week if there is no report for `day`.
+    func openReport(_ day: Day?) {
+        do {
+            let found = try day.flatMap { try app.report(endingOn: $0) }
+            show(try found ?? app.report(endingOn: app.day.reportEnd))
+            failed = false
+        } catch {
+            NSLog("Beerbot could not read a report: \(error)")
+            failed = true
+        }
+    }
+
+    func closeReport() { show(nil) }
+
+    func canStepReport(_ step: Int) -> Bool { reportDay(after: step) != nil }
+
+    func stepReport(_ step: Int) {
+        if let day = reportDay(after: step) { openReport(day) }
+    }
+
+    private func reportDay(after step: Int) -> Day? {
+        let days = app.reportDays
+        guard let reportDay, let index = days.firstIndex(of: reportDay), days.indices.contains(index + step) else { return nil }
+        return days[index + step]
+    }
+
+    private func show(_ report: WeekReport?) {
+        self.report = report
+        hasCopied = false
+        verdict = report.map(app.verdict) ?? ""
+    }
+
+    func copyReport(to board: NSPasteboard = .general) {
+        guard let report else { return }
+        do {
+            let text = workCopy(report, personal: try app.personalTasks())
+            board.clearContents()
+            hasCopied = board.setString(text, forType: .string)
+            failed = !hasCopied
+        } catch {
+            NSLog("Beerbot could not copy a report: \(error)")
+            failed = true
+        }
+        copyTimer?.invalidate()
+        copyTimer = .scheduledTimer(withTimeInterval: 2, repeats: false) { [weak self] _ in
+            MainActor.assumeIsolated { self?.hasCopied = false }
+        }
     }
 
     private func perform(_ change: () throws -> Void) {

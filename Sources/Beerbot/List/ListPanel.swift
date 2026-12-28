@@ -1,4 +1,5 @@
 import AppKit
+import BeerbotCore
 import SwiftUI
 
 /// Where the panel goes, and the point in it that it grows out of.
@@ -33,13 +34,15 @@ struct ListGeometry {
 
     init(app: AppModel) { state = ListState(app: app) }
 
-    func toggle(under avatar: NSRect) {
+    /// Opens on Today, or on the report that ends on `report`.
+    func toggle(under avatar: NSRect, report: Day? = nil) {
         guard !isOpen else { return close() }
         isOpen = true
         // The last one may still be closing.
         window?.orderOut(nil)
         // Built again each time, so it opens on Today with the keyboard ready.
         state.tab = .today
+        if let report { state.openReport(report) } else { state.closeReport() }
         state.isOpen = false
         state.emptyLine = state.app.emptyLine()
         let place = ListGeometry(avatar: avatar)

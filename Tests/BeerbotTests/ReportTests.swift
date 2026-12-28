@@ -1,4 +1,5 @@
-import BeerbotCore
+import AppKit
+@testable import BeerbotCore
 import BeerbotStore
 import Foundation
 import Testing
@@ -135,5 +136,96 @@ private func jan(_ day: Int) -> Day { Day(2027, 1, day) }
     @Test func aWeekAcrossTwoMonthsNamesBoth() throws {
         let w = try World(Day(2026, 11, 28))
         #expect(try copy(w, dec(3)) == "Week of 27 Nov – 3 Dec")
+    }
+
+    // MARK: The page
+
+    /// Two saved weeks and the current one.
+    private func threeWeeks() throws -> (World, ListState) {
+        let w = try World(dec(15))
+        for (day, title) in [(dec(15), "a"), (dec(22), "b"), (dec(28), "c")] {
+            try refresh(w, day)
+            try w.add(title)
+            try w.model.toggle(w.item(title))
+        }
+        return (w, ListState(app: w.model))
+    }
+
+    @Test func theArrowsGoThroughTheWeeksAndStopAtBothEnds() throws {
+        let (w, s) = try threeWeeks()
+        #expect(s.report == nil && s.reportDay == nil)
+        s.openReport(nil)
+        #expect(s.reportDay == dec(31) && s.report?.finished.map(\.title) == ["c"])
+        s.stepReport(1)
+        #expect(s.reportDay == dec(31) && !s.canStepReport(1) && s.canStepReport(-1))
+        s.stepReport(-1)
+        #expect(s.reportDay == dec(24) && s.report?.finished.map(\.title) == ["b"])
+        s.stepReport(-1); s.stepReport(-1)
+        #expect(s.reportDay == dec(17) && !s.canStepReport(-1))
+        s.closeReport()
+        #expect(s.report == nil && s.reportDay == nil)
+        // A week that is not there, such as a report announced long ago.
+        s.openReport(dec(3))
+        #expect(s.reportDay == dec(31))
+        _ = w
+    }
+
+    @Test func theListAlwaysOpensOnToday() throws {
+        let (w, _) = try threeWeeks()
+        let list = ListPanel(app: w.model)
+        let him = NSRect(x: 600, y: 600, width: 340, height: 170)
+        list.toggle(under: him, report: dec(24))
+        #expect(list.state.reportDay == dec(24))
+        list.close()
+        list.toggle(under: him)
+        #expect(list.state.reportDay == nil && list.state.tab == .today)
+        list.close()
+        list.window?.orderOut(nil)
+    }
+
+    @Test func hisVerdictFitsTheWeek() {
+        #expect(Moment.report(finished: 4, total: 4).lines == Copy.reportEverything)
+        #expect(Moment.report(finished: 7, total: 10).lines == Copy.reportMost)
+        #expect(Moment.report(finished: 69, total: 100).lines == Copy.reportSome)
+        #expect(Moment.report(finished: 0, total: 3).lines == Copy.reportNothing)
+        #expect(Moment.report(finished: 0, total: 0).lines == Copy.emptyList)
+    }
+
+    @Test func theVerdictStaysWhileTheWeekIsShown() throws {
+        let (_, s) = try threeWeeks()
+        s.openReport(nil)
+        #expect(Copy.reportEverything.contains(s.verdict))
+    }
+
+    @Test func copyPutsExactlyTheWorkCopyOnThePasteboard() throws {
+        let (w, s) = try threeWeeks()
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        s.openReport(nil)
+        #expect(!s.hasCopied)
+        s.copyReport(to: board)
+        #expect(board.string(forType: .string) == workCopy(try #require(s.report), personal: []))
+        #expect(s.hasCopied)
+        s.stepReport(-1)
+        #expect(!s.hasCopied)
+        // Marked while the page is open.
+        try w.store.save({ var t = $0; t.isPersonal = true; return t }(try #require(try w.store.tasks().first { $0.title == "b" })))
+        s.copyReport(to: board)
+        #expect(board.string(forType: .string)?.contains("• b") == false)
+    }
+
+    @Test func rowsWithNothingToSayAreLeftOut() {
+        let id = UUID()
+        func report(_ change: (inout WeekReport) -> Void) -> [String] {
+            var r = weekReport(lastDay: dec(31), asOf: dec(31), tasks: [], done: [], spills: 0) { _ in nil }
+            change(&r)
+            return ReportText.rows(r, british).map { "\($0.name): \($0.value)" }
+        }
+        #expect(report { _ in }.isEmpty)
+        #expect(report {
+            $0.finished = [.init(taskID: id, title: "a", day: dec(28), moves: 0)]
+            ($0.openCount, $0.dropped, $0.spills) = (4, 2, 1)
+        } == ["Best day: Mon 28 Dec · 1", "Still open: 4", "Dropped: 2", "Beer spilled: 1 time"])
+        #expect(report { $0.spills = 3 } == ["Beer spilled: 3 times"])
     }
 }

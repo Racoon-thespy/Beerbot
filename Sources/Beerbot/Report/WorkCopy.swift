@@ -18,6 +18,21 @@ private func list(_ heading: String, _ entries: [WeekReport.Entry]) -> String {
 }
 
 enum ReportText {
+    struct Row: Identifiable {
+        var name: String, value: String
+        var id: String { name }
+    }
+
+    /// Leaves out what there is nothing to say about.
+    static func rows(_ report: WeekReport, _ locale: Locale = .current) -> [Row] {
+        [
+            report.bestDay.map { Row(name: Copy.bestDay, value: "\(QuickAddText.date($0.day, locale)) · \($0.count)") },
+            report.openCount > 0 ? Row(name: Copy.stillOpen, value: "\(report.openCount)") : nil,
+            report.dropped > 0 ? Row(name: Copy.dropped, value: "\(report.dropped)") : nil,
+            report.spills > 0 ? Row(name: Copy.spilledBeer, value: Copy.times(report.spills)) : nil,
+        ].compactMap { $0 }
+    }
+
     /// For example "1–7 Jan".
     static func range(_ report: WeekReport, _ locale: Locale = .current) -> String {
         let formatter = DateIntervalFormatter()
