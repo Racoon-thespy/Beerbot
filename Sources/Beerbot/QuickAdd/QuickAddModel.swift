@@ -50,7 +50,7 @@ import Observation
         let task = parsed
         guard !task.title.isEmpty else { return false }
         do {
-            try app.add(task)
+            try app.add(task, isQuiet: tab != .today && task.matchedText == nil)
             failed = false
             text = ""
             onSaved()

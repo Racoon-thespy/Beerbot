@@ -10,6 +10,9 @@ import EventKit
     /// Gets the names of tasks still open five hours after they were added.
     var onNudge: (([String]) -> Void)?
 
+    /// He only asks once, so not while the screen is locked or off.
+    var canBeSeen: () -> Bool = { true }
+
     private let model: AppModel
     private let store: Store
     private var timer: Timer?
@@ -43,6 +46,7 @@ import EventKit
 
     /// Asks once about each task, or once a day about a daily one.
     private func nudge() throws {
+        guard canBeSeen() else { return }
         var nudged = try savedNudges()
         let due = model.nudgesDue(nudged: nudged)
         guard !due.isEmpty else { return }
@@ -76,6 +80,9 @@ import EventKit
     func start() {
         // A timer does not run during sleep, and the clock itself can change.
         observe(NSWorkspace.shared.notificationCenter, NSWorkspace.didWakeNotification)
+        observe(NSWorkspace.shared.notificationCenter, NSWorkspace.screensDidWakeNotification)
+        observe(NSWorkspace.shared.notificationCenter, NSWorkspace.sessionDidBecomeActiveNotification)
+        observe(DistributedNotificationCenter.default(), Notification.Name("com.apple.screenIsUnlocked"))
         observe(.default, .NSSystemClockDidChange)
         observe(.default, .NSSystemTimeZoneDidChange)
         observe(.default, .NSCalendarDayChanged)
@@ -85,11 +92,17 @@ import EventKit
         run()
     }
 
+    var nextMinute: Int {
+        // Unlocking or lighting the screen is a check of its own.
+        let due = canBeSeen() ? model.wakeMinutes(nudged: (try? savedNudges()) ?? [:]) : model.wakeMinutes
+        return Self.nextCheck(after: model.minute, dueMinutes: due)
+    }
+
     /// Checks now and sets the timer for the next moment. Call it after tasks change too.
     func run() {
         do { try check() } catch { NSLog("Beerbot could not check the time: \(error)") }
         timer?.invalidate()
-        let next = Self.nextCheck(after: model.minute, dueMinutes: model.wakeMinutes(nudged: (try? savedNudges()) ?? [:]))
+        let next = nextMinute
         let calendar = Calendar.current
         let midnight = calendar.startOfDay(for: Date())
         let date = next == 1440
@@ -102,6 +115,14 @@ import EventKit
         }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
+    }
+
+    /// Whether the owner is looking at a desktop and not at a locked or dark screen.
+    nonisolated static func screenIsInUse() -> Bool {
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        return session?["CGSSessionScreenIsLocked"] as? Bool != true
+            && session?[kCGSessionOnConsoleKey] as? Bool != false
+            && CGDisplayIsAsleep(CGMainDisplayID()) == 0
     }
 
     private func observe(_ center: NotificationCenter, _ name: Notification.Name) {

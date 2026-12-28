@@ -37,6 +37,8 @@ final class AppModel {
     @ObservationIgnored private var mug = BeerLedger()
     @ObservationIgnored private var barrel = BeerLedger()
     @ObservationIgnored private var lastDrop: Drop?
+    /// Tasks for some time this week or this month. He does not ask about them, even if that is already today.
+    @ObservationIgnored private var quiet: Set<UUID> = []
     @ObservationIgnored private var voice = Voice()
 
     private struct Drop {
@@ -48,6 +50,7 @@ final class AppModel {
     }
 
     private static let spilledKey = "spilledSinceLastTick"
+    private static let quietKey = "notNudgedTasks"
 
     init(
         store: Store, now: @escaping () -> Date, timeZone: @escaping () -> TimeZone, calendar: (any CalendarSource)? = nil
@@ -74,7 +77,7 @@ final class AppModel {
         today.compactMap { item in
             let task = item.task
             // Old tasks have reminders of their own, and events were not typed in.
-            guard !item.isDone, !item.needsDecision, task.eventKey == nil,
+            guard !item.isDone, !item.needsDecision, task.eventKey == nil, !quiet.contains(task.id),
                   task.repeats == .none ? nudged[task.id] == nil : nudged[task.id] != day,
                   let minute = nudgeMinute(
                     for: task, addedOn: Day(task.createdAt, in: timeZone()), at: minutes(of: task.createdAt), on: day)
@@ -109,6 +112,7 @@ final class AppModel {
         let since = day.adding(days: -45)
         tasks = try store.activeTasks(since: since)
         done = try store.completions(since: since)
+        quiet = try savedQuiet()
         mug = try store.mug(on: day)
         barrel = try store.barrel(weekOf: day)
         today = Planner.today(tasks, done, on: day)
@@ -161,12 +165,22 @@ final class AppModel {
         line = moment.map { voice.line(for: $0) }
     }
 
-    func add(_ q: QuickAdd) throws {
+    private func savedQuiet() throws -> Set<UUID> {
+        guard let text = try store.state(Self.quietKey) else { return [] }
+        return (try? JSONDecoder().decode(Set<UUID>.self, from: Data(text.utf8))) ?? []
+    }
+
+    /// `isQuiet` is for a task meant for some time this week or this month.
+    func add(_ q: QuickAdd, isQuiet: Bool = false) throws {
         let title = q.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return }
         try refresh()
-        try store.save(TaskItem(
-            title: title, repeats: q.repeats, startsOn: q.day ?? day, dueMinute: q.minute, createdAt: now()))
+        let task = TaskItem(title: title, repeats: q.repeats, startsOn: q.day ?? day, dueMinute: q.minute, createdAt: now())
+        if isQuiet {
+            let known = quiet.intersection(tasks.map(\.id)).union([task.id])
+            try store.setState(Self.quietKey, String(decoding: JSONEncoder().encode(known), as: UTF8.self))
+        }
+        try store.save(task)
         try refresh()
     }
 

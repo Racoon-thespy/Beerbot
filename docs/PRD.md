@@ -39,7 +39,7 @@ The beer left in his mug shows what is left of today, and old tasks force a deci
 
 - He is hidden by default. Pushing the cursor into the top-right corner of the screen brings him out, just him and his mug. Clicking him opens the list, and the barrel and pipe appear beside him.
 - He also comes out by himself for a few seconds, with a speech bubble, when a decision is due or beer has just spilled. That is at most three times on a workday, and never when nothing is waiting.
-- Five hours after a task for today is added, he comes out once to ask about it if it is still open, for 15 seconds, and names it. This happens at weekends too, but only between 9 am and 10 pm: later ones wait until 9 am. Daily tasks are asked about at the same time every day, 9 pm at the latest. No beer is spilled. Tasks for a later day, this week or this month, and tasks made from calendar events, are not asked about.
+- Five hours after a task for today is added, he comes out once to ask about it if it is still open, for 15 seconds, and names it. This happens at weekends too, but only between 9 am and 10 pm: later ones wait until 9 am. Daily tasks are asked about at the same time every day, 9 pm at the latest. No beer is spilled. It waits while the screen is locked or off. Tasks for a later day, this week or this month, and tasks made from calendar events, are not asked about.
 - If he is not clicked, he hides again about 3 seconds after the cursor leaves him.
 
 ### Old tasks

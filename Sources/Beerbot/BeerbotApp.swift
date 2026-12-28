@@ -30,6 +30,7 @@ enum BeerbotApp {
             store = try Store(path: Self.dataPath())
             model = try AppModel(store: store, now: Date.init, timeZone: { .current }, calendar: MacCalendar())
             clock = Clock(model: model, store: store)
+            clock.canBeSeen = Clock.screenIsInUse
         } catch {
             return giveUp(error)
         }

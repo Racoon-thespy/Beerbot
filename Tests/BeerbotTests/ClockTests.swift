@@ -147,4 +147,37 @@ import Testing
         #expect(Clock.nextCheck(after: 660, dueMinutes: [600, 700]) == 700)
         #expect(Clock.nextCheck(after: 1020, dueMinutes: []) == 1440)
     }
+
+    @Test func heWaitsUntilHeCanBeSeen() throws {
+        let w = try World(dec(25), 13)
+        try w.add("a")
+        let clock = Clock(model: w.model, store: w.store)
+        var isLocked = true
+        clock.canBeSeen = { !isLocked }
+        #expect(try nudged(w, clock, [(18, 0), (18, 30)]).isEmpty)
+        // Nothing to wake up for until the screen is unlocked, which is a check of its own.
+        #expect(clock.nextMinute == 1440)
+        isLocked = false
+        #expect(clock.nextMinute == 18 * 60 + 31)
+        #expect(try nudged(w, clock, [(18, 40)]) == [["a"]])
+    }
+
+    @Test func aTaskForThisWeekOrMonthIsLeftInPeaceEvenLateInIt() throws {
+        // Thursday 31 December: the week and the month both start showing it at once.
+        let w = try World(dec(31), 9)
+        for tab in [ListState.Tab.week, .month] {
+            let box = QuickAddModel(app: w.model)
+            box.tab = tab
+            box.text = "for the \(tab)"
+            #expect(box.save())
+        }
+        let typed = QuickAddModel(app: w.model)
+        typed.tab = .week
+        typed.text = "typed today"
+        #expect(typed.save())
+        #expect(w.model.today.count == 3)
+        #expect(try nudged(w, Clock(model: w.model, store: w.store), [(14, 0)], on: dec(31)) == [["typed"]])
+        try w.restart()
+        #expect(try nudged(w, Clock(model: w.model, store: w.store), [(14, 5)], on: dec(31)).isEmpty)
+    }
 }
