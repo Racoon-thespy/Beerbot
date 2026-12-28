@@ -29,6 +29,12 @@ public final class Store: Sendable {
                 CREATE TABLE state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
                 """)
         }
+        migrator.registerMigration("v2") { db in
+            try db.execute(sql: """
+                ALTER TABLE task ADD COLUMN isPersonal INTEGER NOT NULL DEFAULT 0;
+                CREATE TABLE report (lastDay TEXT PRIMARY KEY, json TEXT NOT NULL);
+                """)
+        }
         return migrator
     }
 
@@ -165,15 +171,16 @@ public final class Store: Sendable {
     private static func write(_ task: TaskItem, _ db: Database) throws {
         // An upsert, because replacing the row would break the link from its ticks.
         try db.execute(sql: """
-            INSERT INTO task (id, title, repeats, startsOn, dueMinute, createdAt, pinnedOn, moveCount, droppedAt, eventKey)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO task (id, title, repeats, startsOn, dueMinute, createdAt, pinnedOn, moveCount, droppedAt, eventKey, isPersonal)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET title = excluded.title, repeats = excluded.repeats, startsOn = excluded.startsOn,
                 dueMinute = excluded.dueMinute, createdAt = excluded.createdAt, pinnedOn = excluded.pinnedOn,
-                moveCount = excluded.moveCount, droppedAt = excluded.droppedAt, eventKey = excluded.eventKey
+                moveCount = excluded.moveCount, droppedAt = excluded.droppedAt, eventKey = excluded.eventKey,
+                isPersonal = excluded.isPersonal
             """, arguments: [
                 task.id.uuidString, task.title, text(task.repeats), task.startsOn.iso, task.dueMinute,
                 task.createdAt.timeIntervalSinceReferenceDate, task.pinnedOn?.iso, task.moveCount,
-                task.droppedAt?.timeIntervalSinceReferenceDate, task.eventKey,
+                task.droppedAt?.timeIntervalSinceReferenceDate, task.eventKey, task.isPersonal,
             ])
     }
 
@@ -201,7 +208,8 @@ public final class Store: Sendable {
             id: try id(row["id"]), title: row["title"], repeats: try repeats(row["repeats"]), startsOn: try day(row["startsOn"]),
             dueMinute: row["dueMinute"], createdAt: Date(timeIntervalSinceReferenceDate: row["createdAt"]),
             pinnedOn: try (row["pinnedOn"] as String?).map(day), moveCount: row["moveCount"],
-            droppedAt: (row["droppedAt"] as Double?).map(Date.init(timeIntervalSinceReferenceDate:)), eventKey: row["eventKey"])
+            droppedAt: (row["droppedAt"] as Double?).map(Date.init(timeIntervalSinceReferenceDate:)), eventKey: row["eventKey"],
+            isPersonal: row["isPersonal"])
     }
 
     private static func completion(_ row: Row) throws -> Completion {

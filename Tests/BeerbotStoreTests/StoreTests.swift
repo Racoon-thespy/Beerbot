@@ -1,5 +1,6 @@
 import BeerbotCore
 import Foundation
+import SQLite3
 import Testing
 @testable import BeerbotStore
 
@@ -9,7 +10,7 @@ private let now = Date(timeIntervalSinceReferenceDate: 820_000_000.123456)
 @Suite struct StoreTests {
     private func full(_ repeats: Repeat = .none) -> TaskItem {
         TaskItem(title: "it's \"quoted\" 🍺", repeats: repeats, startsOn: dec(25), dueMinute: 1020, createdAt: now,
-                 pinnedOn: dec(26), moveCount: 2, droppedAt: now, eventKey: "event-1")
+                 pinnedOn: dec(26), moveCount: 2, droppedAt: now, eventKey: "event-1", isPersonal: true)
     }
 
     private func tick(_ task: TaskItem, on day: Day, moves: Int = 0) -> Completion {
@@ -128,5 +129,49 @@ private let now = Date(timeIntervalSinceReferenceDate: 820_000_000.123456)
         #expect(export.mugs == ["2026-12-25": beer(c.key)])
         #expect(export.barrels == ["2026-12-21": beer(c.key)])
         #expect(export.rememberedEvents == ["standup"])
+    }
+
+    /// A file as Version 1 left it.
+    private func versionOneFile(_ task: UUID) throws -> String {
+        let path = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID()).sqlite").path
+        var db: OpaquePointer?
+        defer { sqlite3_close(db) }
+        #expect(sqlite3_open(path, &db) == SQLITE_OK)
+        let status = sqlite3_exec(db, """
+            CREATE TABLE grdb_migrations (identifier TEXT NOT NULL PRIMARY KEY);
+            INSERT INTO grdb_migrations VALUES ('v1');
+            CREATE TABLE task (
+                id TEXT PRIMARY KEY, title TEXT NOT NULL, repeats TEXT NOT NULL, startsOn TEXT NOT NULL,
+                dueMinute INTEGER, createdAt REAL NOT NULL, pinnedOn TEXT, moveCount INTEGER NOT NULL,
+                droppedAt REAL, eventKey TEXT);
+            CREATE TABLE completion (
+                taskID TEXT NOT NULL REFERENCES task(id), period TEXT NOT NULL, day TEXT NOT NULL,
+                at REAL NOT NULL, moves INTEGER NOT NULL, PRIMARY KEY (taskID, period));
+            CREATE INDEX completionDay ON completion(day);
+            CREATE TABLE ledger (kind TEXT NOT NULL, day TEXT NOT NULL, json TEXT NOT NULL, PRIMARY KEY (kind, day));
+            CREATE TABLE rememberedEvent (key TEXT PRIMARY KEY);
+            CREATE TABLE state (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+            INSERT INTO task VALUES ('\(task.uuidString)', 'old', 'daily', '2026-12-25', NULL, 0, NULL, 1, NULL, NULL);
+            INSERT INTO completion VALUES ('\(task.uuidString)', '2026-12-25', '2026-12-25', 0, 0);
+            """, nil, nil, nil)
+        #expect(status == SQLITE_OK)
+        return path
+    }
+
+    @Test func aListFromVersionOneOpensUnchanged() throws {
+        let id = UUID()
+        let path = try versionOneFile(id)
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        var task = TaskItem(
+            id: id, title: "old", repeats: .daily, startsOn: dec(25), createdAt: Date(timeIntervalSinceReferenceDate: 0), moveCount: 1)
+        do {
+            let store = try Store(path: path)
+            #expect(try store.tasks() == [task])
+            #expect(try store.tasks().map(\.isPersonal) == [false])
+            #expect(try store.completions(since: dec(1)).count == 1)
+            task.isPersonal = true
+            try store.save(task)
+        }
+        #expect(try Store(path: path).tasks() == [task])
     }
 }

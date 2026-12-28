@@ -175,7 +175,9 @@ final class AppModel {
         let title = q.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !title.isEmpty else { return }
         try refresh()
-        let task = TaskItem(title: title, repeats: q.repeats, startsOn: q.day ?? day, dueMinute: q.minute, createdAt: now())
+        let task = TaskItem(
+            title: title, repeats: q.repeats, startsOn: q.day ?? day, dueMinute: q.minute, createdAt: now(),
+            isPersonal: q.isPersonal)
         if isQuiet {
             let known = quiet.intersection(tasks.map(\.id)).union([task.id])
             try store.setState(Self.quietKey, String(decoding: JSONEncoder().encode(known), as: UTF8.self))
@@ -255,6 +257,14 @@ final class AppModel {
         try store.uncomplete(tick.key, task: task, mug: mug, barrel: barrel, day: day)
         try refresh()
         speak()
+    }
+
+    func setPersonal(_ id: UUID, _ on: Bool) throws {
+        try refresh()
+        guard var task = tasks.first(where: { $0.id == id }) else { return }
+        task.isPersonal = on
+        try store.save(task)
+        try refresh()
     }
 
     func doToday(_ id: UUID) throws {

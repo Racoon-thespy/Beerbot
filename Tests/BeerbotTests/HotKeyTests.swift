@@ -101,4 +101,28 @@ import Testing
         model.text = "   "
         #expect(!model.save())
     }
+
+    @Test func aPersonalTaskSaysSo() throws {
+        let w = try World()
+        let model = QuickAddModel(app: w.model)
+        model.text = "gym #me"
+        #expect(model.chip == Copy.personal)
+        model.text = "gym mon #me"
+        #expect(model.chip?.hasSuffix(Copy.personal) == true && model.chip != Copy.personal)
+        // The first cross takes the date off, the second one the tag.
+        model.removeChip()
+        #expect(model.parsed == QuickAdd(title: "gym mon", isPersonal: true))
+        model.removeChip()
+        #expect(model.parsed == QuickAdd(title: "gym mon"))
+        model.text = "gym #me"
+        #expect(model.save())
+        #expect(w.item("gym").task.isPersonal)
+    }
+
+    @Test func aTagAloneIsNotATask() throws {
+        let model = QuickAddModel(app: try World().model)
+        model.text = "#me"
+        #expect(!model.save())
+        #expect(model.text == "#me")
+    }
 }

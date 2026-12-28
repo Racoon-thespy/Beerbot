@@ -68,8 +68,10 @@ private struct QuickAddField: NSViewRepresentable {
         storage.removeAttribute(.backgroundColor, range: all)
         guard let matched else { return }
         // The parser joins words with single spaces, so look for them with any spacing.
-        let pattern = matched.split(separator: " ").map { NSRegularExpression.escapedPattern(for: String($0)) }.joined(separator: "\\s+")
-        let range = (storage.string as NSString).range(of: pattern + "\\s*$", options: .regularExpression)
+        // It also leaves out the personal tag, wherever that is.
+        let tags = "(?:\\s+#[mM][eE])*"
+        let pattern = matched.split(separator: " ").map { NSRegularExpression.escapedPattern(for: String($0)) }.joined(separator: tags + "\\s+")
+        let range = (storage.string as NSString).range(of: pattern + tags + "\\s*$", options: .regularExpression)
         if range.location != NSNotFound {
             storage.addAttribute(.backgroundColor, value: NSColor.systemOrange.withAlphaComponent(0.3), range: range)
         }

@@ -97,4 +97,18 @@ import Testing
         try w.add("new")
         #expect(ListText.details(w.item("new"), on: dec(25)).isEmpty)
     }
+
+    @Test func personalIsSwitchedOnAndOffWithoutTouchingTheRest() throws {
+        let w = try World()
+        try w.add("a"); try w.add("b")
+        try w.model.toggle(w.item("a"))
+        let s = state(w)
+        let before = (w.item("a"), w.model.mugLevel, w.model.drinks)
+        let row = s.rows.first { $0.item.isDone }!
+        s.setPersonal(row, true)
+        #expect(w.item("a").task.isPersonal && !w.item("b").task.isPersonal)
+        #expect(ListText.details(w.item("a"), on: dec(24)) == [Copy.personal])
+        try w.model.setPersonal(row.id, false)
+        #expect(w.item("a") == before.0 && w.model.mugLevel == before.1 && w.model.drinks == before.2)
+    }
 }

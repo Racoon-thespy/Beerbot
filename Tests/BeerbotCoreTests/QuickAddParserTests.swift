@@ -71,4 +71,20 @@ import Testing
         #expect(parse("  send report ").title == "send report")
         #expect(parse("   ") == QuickAdd(title: ""))
     }
+
+    @Test func theMeTagMakesATaskPersonal() {
+        let gym = parse("gym weekly #me")
+        #expect(gym.title == "gym" && gym.repeats == .weekly && gym.isPersonal)
+        let call = parse("#ME call mum fri")
+        #expect(call.title == "call mum" && call.day == dec(25) && call.isPersonal)
+        let split = parse("call mum fri #me 5pm")
+        #expect(split.title == "call mum" && split.minute == 1020 && split.matchedText == "fri 5pm")
+        #expect(parse("gym fri #me", ignoringDate: true) == QuickAdd(title: "gym fri", isPersonal: true))
+    }
+
+    @Test func onlyTheWholeTagCounts() {
+        #expect(parse("print #menu") == QuickAdd(title: "print #menu"))
+        #expect(!parse("tell me").isPersonal)
+        #expect(parse("#me").title == "")
+    }
 }

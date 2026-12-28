@@ -28,6 +28,7 @@ enum Copy {
     static let quickAddPrompt = "New task"
     static let thisWeek = "This week"
     static let thisMonth = "This month"
+    static let personal = "Personal"
     static let removeDate = "Remove date"
     static let couldNotSave = "Could not save"
     static let daily = "Every day"

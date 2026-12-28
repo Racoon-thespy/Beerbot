@@ -98,6 +98,7 @@ struct ListRow: Identifiable, Equatable {
     }
 
     func doToday(_ row: ListRow) { perform { try app.doToday(row.id) } }
+    func setPersonal(_ row: ListRow, _ on: Bool) { perform { try app.setPersonal(row.id, on) } }
     func move(_ row: ListRow, to day: Day) { perform { try app.move(row.id, to: day) } }
     func accept(_ event: CalendarEvent) { perform { try app.accept(event) } }
 
@@ -147,6 +148,7 @@ enum ListText {
             QuickAddText.repeats(item.task.repeats),
             age > 0 && !item.isDone ? Copy.age(age) : nil,
             item.task.moveCount > 0 ? Copy.moved(item.task.moveCount) : nil,
+            item.task.isPersonal ? Copy.personal : nil,
         ].compactMap { $0 }
     }
 }

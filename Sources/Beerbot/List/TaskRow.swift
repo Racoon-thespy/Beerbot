@@ -54,7 +54,9 @@ struct TaskRow: View {
                 Button(Copy.doToday) { state.doToday(row) }
                 Button(Copy.move) { moving = row.id }
                 Button(Copy.drop) { state.drop(row) }
+                Divider()
             }
+            Toggle(Copy.personal, isOn: Binding { item.task.isPersonal } set: { state.setPersonal(row, $0) })
         }
         .popover(isPresented: Binding { moving == row.id } set: { if !$0 { moving = nil } }) {
             MoveView(today: state.app.day) { day in

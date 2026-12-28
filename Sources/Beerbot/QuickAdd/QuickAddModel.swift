@@ -31,8 +31,13 @@ import Observation
         return found
     }
 
-    /// When the task is for, unless that is simply today.
+    /// When the task is for, unless that is simply today, and whether it is personal.
     var chip: String? {
+        let parts = [dateChip, parsed.isPersonal ? Copy.personal : nil].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private var dateChip: String? {
         if let typed = QuickAddText.chip(parsed, today: app.day) { return typed }
         return switch tab {
         case .today: nil
@@ -42,7 +47,13 @@ import Observation
     }
 
     func removeChip() {
-        if let words = parsed.matchedText { removedWords = words } else { tab = .today }
+        if let words = parsed.matchedText {
+            removedWords = words
+        } else if tab != .today {
+            tab = .today
+        } else {
+            text = text.split(whereSeparator: \.isWhitespace).filter { !isPersonalTag($0) }.joined(separator: " ")
+        }
     }
 
     /// False if there was nothing to save or it could not be saved. The text is kept then.

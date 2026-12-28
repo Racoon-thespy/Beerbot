@@ -24,10 +24,13 @@ public struct TaskItem: Identifiable, Codable, Hashable, Sendable {
     public var droppedAt: Date?
     /// The calendar event it came from.
     public var eventKey: String?
+    /// Left out of what is copied for work.
+    public var isPersonal: Bool
 
     public init(
         id: UUID = UUID(), title: String, repeats: Repeat = .none, startsOn: Day, dueMinute: Int? = nil,
-        createdAt: Date, pinnedOn: Day? = nil, moveCount: Int = 0, droppedAt: Date? = nil, eventKey: String? = nil
+        createdAt: Date, pinnedOn: Day? = nil, moveCount: Int = 0, droppedAt: Date? = nil, eventKey: String? = nil,
+        isPersonal: Bool = false
     ) {
         self.id = id
         self.title = title
@@ -39,6 +42,7 @@ public struct TaskItem: Identifiable, Codable, Hashable, Sendable {
         self.moveCount = moveCount
         self.droppedAt = droppedAt
         self.eventKey = eventKey
+        self.isPersonal = isPersonal
     }
 }
 

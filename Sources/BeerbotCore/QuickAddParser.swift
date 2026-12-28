@@ -8,20 +8,30 @@ public struct QuickAdd: Equatable, Sendable {
     public var repeats: Repeat
     /// The words the date chip stands for.
     public var matchedText: String?
+    /// Marked with `#me`.
+    public var isPersonal: Bool
 
-    public init(title: String, day: Day? = nil, minute: Int? = nil, repeats: Repeat = .none, matchedText: String? = nil) {
+    public init(
+        title: String, day: Day? = nil, minute: Int? = nil, repeats: Repeat = .none, matchedText: String? = nil, isPersonal: Bool = false
+    ) {
         self.title = title
         self.day = day
         self.minute = minute
         self.repeats = repeats
         self.matchedText = matchedText
+        self.isPersonal = isPersonal
     }
 }
 
+/// Anywhere in the text, but only as a word of its own.
+public func isPersonalTag(_ word: some StringProtocol) -> Bool { word.lowercased() == "#me" }
+
 /// Reads dates, times and repeats from the end of the text. Words in the middle are never touched.
 public func parseQuickAdd(_ text: String, today: Day, minute: Int, ignoringDate: Bool) -> QuickAdd {
-    let words = text.split(whereSeparator: \.isWhitespace).map(String.init)
-    let plain = QuickAdd(title: words.joined(separator: " "))
+    let typed = text.split(whereSeparator: \.isWhitespace).map(String.init)
+    let words = typed.filter { !isPersonalTag($0) }
+    let isPersonal = words.count < typed.count
+    let plain = QuickAdd(title: words.joined(separator: " "), isPersonal: isPersonal)
     guard !ignoringDate else { return plain }
 
     var reader = EndReader(words: words, today: today)
@@ -38,7 +48,8 @@ public func parseQuickAdd(_ text: String, today: Day, minute: Int, ignoringDate:
         day: day,
         minute: reader.minute,
         repeats: repeats,
-        matchedText: words[split...].joined(separator: " ")
+        matchedText: words[split...].joined(separator: " "),
+        isPersonal: isPersonal
     )
 }
 
