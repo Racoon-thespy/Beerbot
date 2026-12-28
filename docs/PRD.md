@@ -39,6 +39,7 @@ The beer left in his mug shows what is left of today, and old tasks force a deci
 
 - He is hidden by default. Pushing the cursor into the top-right corner of the screen brings him out, just him and his mug. Clicking him opens the list, and the barrel and pipe appear beside him.
 - He also comes out by himself for a few seconds, with a speech bubble, when a decision is due or beer has just spilled. That is at most three times on a workday, and never when nothing is waiting.
+- Five hours after a task for today is added, he comes out once to ask about it if it is still open, for 15 seconds, and names it. This happens at weekends too, but only between 9 am and 10 pm: later ones wait until 9 am. Daily tasks are asked about at the same time every day, 9 pm at the latest. No beer is spilled. Tasks for a later day, this week or this month, and tasks made from calendar events, are not asked about.
 - If he is not clicked, he hides again about 3 seconds after the cursor leaves him.
 
 ### Old tasks
@@ -186,7 +187,8 @@ Version 1 is done when every check below passes on the owner’s Mac.
 | Window | Hidden until the cursor is pushed into the top-right corner, then shown above other windows without the barrel, about 128 px wide | Try every desktop and a full-screen app: he appears each time, and hides again |
 | Window | Never takes keyboard focus unless clicked | Keep typing in another app while it wobbles: no letters are lost |
 | Window | Opens at login and waits out of sight | Restart the Mac: the corner works without opening anything |
-| Reminders | Comes out at 11 am, 2 pm and 5 pm on workdays, only if a decision is waiting | With nothing waiting, he stays hidden all day |
+| Reminders | Comes out five hours after a task for today was added, if it is still open | Add a task at 1 pm: he asks about it at 6 pm, once |
+| Reminders | Comes out at 11 am, 2 pm and 5 pm on workdays, only if a decision is waiting | With nothing waiting, he stays hidden at these times |
 | List | Click the avatar to open the list, Esc or a click outside to close | Both ways close it |
 | List | Order: decisions needed, pinned, oldest first, then new. Done tasks sink | Add a new task: it lands below the old ones |
 | Quick add | A shortcut (Option+B, changeable) opens a one-line box from any app | “send report fri 5pm” saves with the right day and time |

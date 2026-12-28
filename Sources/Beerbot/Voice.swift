@@ -8,6 +8,8 @@ enum Moment: Hashable {
     case dayDone
     case spilled
     case emptyList
+    /// Names of tasks still open five hours after they were added.
+    case nudge([String])
 
     var lines: [String] {
         switch self {
@@ -16,6 +18,7 @@ enum Moment: Hashable {
         case .dayDone: Copy.dayDone
         case .spilled: Copy.spilled
         case .emptyList: Copy.emptyList
+        case .nudge(let names): names.count == 1 ? Copy.nudge(names[0]) : Copy.nudge(names.count)
         }
     }
 }

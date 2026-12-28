@@ -12,6 +12,7 @@ Every row of "Version 1 requirements" in the [PRD](PRD.md), checked on the owner
 | Window | Typing in another app loses no letters | To check | His window can never take the keyboard |
 | Window | Opens at login | To check | Needs the copy in Applications and a restart |
 | Reminders | Stays hidden when nothing is waiting | Tests pass | `nothingWaitingNothingFires`, `quietOnSaturday`, `eachSlotFiresOnceAndOnlyTheLastSpills` |
+| Reminders | Comes out five hours after a task for today was added | Tests pass | `NudgeTests`, `aTaskStillOpenAfterFiveHoursBringsHimOutOnce`, `aNudgeMissedDuringSleepComesOnWakingButNotAtNight` |
 | Reminders | Comes out at 11 am, 2 pm or 5 pm with a bubble | To check | First chance is Monday 28 December, 11 am |
 | List | Click opens it; Esc or a click outside closes it | To check | |
 | List | Order of tasks | Tests pass | `decisionsThenPinnedThenOldThenNewThenDone` |

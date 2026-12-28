@@ -72,11 +72,14 @@ enum BeerbotApp {
             onLeave: { [weak self] in self?.avatar.cursorLeftCorner() })
         corner.start()
         clock.onReminder = { [weak self] slot in
-            guard let self, let screen = NSScreen.main else { return }
+            guard let self else { return }
             model.speak(at: slot)
-            avatar.comeOut(on: screen, for: .reminder)
-            // With the list open, the line is on the bill.
-            if !list.isOpen, let line = model.line { bubble.show(line, beside: avatar.smallFrame) }
+            comeOutAndTalk(for: .reminder)
+        }
+        clock.onNudge = { [weak self] names in
+            guard let self else { return }
+            model.speak(about: names)
+            comeOutAndTalk(for: .nudge)
         }
         avatar.onLeave = { [weak self] in self?.bubble.hide() }
         quickAdd = QuickAddPanel(app: model)
@@ -110,6 +113,13 @@ enum BeerbotApp {
             NSLog("Beerbot could not use its shortcut: \(error)")
         }
         LoginItem.turnOnFirstTime(store: store)
+    }
+
+    private func comeOutAndTalk(for reason: ComeOutReason) {
+        guard let screen = NSScreen.main else { return }
+        avatar.comeOut(on: screen, for: reason)
+        // With the list open, the line is on the bill.
+        if !list.isOpen, let line = model.line { bubble.show(line, beside: avatar.smallFrame) }
     }
 
     /// Passes every change on to him.

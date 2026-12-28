@@ -69,6 +69,31 @@ final class AppModel {
         return today.filter { !$0.isDone }.compactMap(\.task.dueMinute) + ends.map(minutes)
     }
 
+    /// Open tasks he has not asked about yet, with the minute he should. `nudged` has the day he last asked.
+    private func nudges(nudged: [UUID: Day]) -> [(task: TaskItem, minute: Int)] {
+        today.compactMap { item in
+            let task = item.task
+            // Old tasks have reminders of their own, and events were not typed in.
+            guard !item.isDone, !item.needsDecision, task.eventKey == nil,
+                  task.repeats == .none ? nudged[task.id] == nil : nudged[task.id] != day,
+                  let minute = nudgeMinute(
+                    for: task, addedOn: Day(task.createdAt, in: timeZone()), at: minutes(of: task.createdAt), on: day)
+            else { return nil }
+            return (task, minute)
+        }
+    }
+
+    func nudgesDue(nudged: [UUID: Day]) -> [TaskItem] {
+        guard Nudge.hours.contains(minute) else { return [] }
+        return nudges(nudged: nudged).filter { $0.minute <= minute }.map(\.task)
+    }
+
+    /// `wakeMinutes` and the nudges still to come. One that had to wait gets the next minute.
+    func wakeMinutes(nudged: [UUID: Day]) -> [Int] {
+        let next = nudges(nudged: nudged).map { max($0.minute, minute + 1) }
+        return wakeMinutes + next.filter(Nudge.hours.contains)
+    }
+
     private func minutes(of date: Date) -> Int {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone()
@@ -105,6 +130,9 @@ final class AppModel {
         say(slot == .spill ? .spilled : waitingDays.map { .waiting(days: $0) } ?? situation)
     }
 
+    /// Tasks that were added five hours ago and are still open.
+    func speak(about names: [String]) { say(.nudge(names)) }
+
     func emptyLine() -> String { voice.line(for: .emptyList) }
 
     /// Matches the face he makes.
@@ -124,6 +152,7 @@ final class AppModel {
         case .spilled: mood == .imFine
         case .dayDone: mood == .proudOfYou
         case .ticked, .emptyList: true
+        case .nudge(let names): names.allSatisfy { name in today.contains { !$0.isDone && $0.task.title == name } }
         }
     }
 

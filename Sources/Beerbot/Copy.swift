@@ -1,3 +1,5 @@
+import Foundation
+
 /// Every word the owner can see. He is the sarcastic one: buttons and labels stay plain.
 enum Copy {
     static let avatarLabel = "Beerbot"
@@ -12,6 +14,15 @@ enum Copy {
     ]
     static let spilled = ["I’m fine. It was only your beer.", "Pour one out for your deadlines."]
     static let emptyList = ["No tasks. Suspicious.", "Nothing here. Bold strategy.", "Add something. I can’t drink alone."]
+
+    /// Five hours after a task was added.
+    static func nudge(_ name: String) -> [String] {
+        let short = name.count > 32 ? name.prefix(31).trimmingCharacters(in: .whitespaces) + "…" : name
+        return ["“\(short)” won’t do itself. I checked.", "Remember “\(short)”? It remembers you.", "“\(short)”. Any day now."]
+    }
+    static func nudge(_ count: Int) -> [String] {
+        ["\(count) tasks still open. I counted twice.", "Remember those \(count) tasks? They remember you."]
+    }
 
     // Quick add
     static let quickAddPrompt = "New task"

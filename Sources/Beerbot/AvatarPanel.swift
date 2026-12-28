@@ -49,6 +49,8 @@ final class HoverView: NSView {
 enum ComeOutReason {
     case corner
     case reminder
+    /// Stays longer, because this is the only time he asks.
+    case nudge
 }
 
 /// Brings him out and puts him away again.
@@ -131,7 +133,11 @@ enum ComeOutReason {
         // Off to another screen: what he said here goes with him.
         if isOut && isMoving { onLeave() }
         isOut = true
-        if reason == .reminder { hideSoon(after: 6) }
+        switch reason {
+        case .corner: break
+        case .reminder: hideSoon(after: 6)
+        case .nudge: hideSoon(after: 15)
+        }
         guard isMoving else { return }
         self.screen = screen
         let shown = CornerGeometry.panelFrame(size: currentSize, visible: screen.visibleFrame)

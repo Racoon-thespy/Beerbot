@@ -39,6 +39,8 @@ You need macOS 26 or later and Xcode. It was last built with Xcode 27.1.
 
 **Option+B** adds a task from any app. Try `send report fri 5pm`. You can change the shortcut in Beerbot's settings.
 
+If a task for today is still open five hours after you added it, he comes out and asks about it, between 9 am and 10 pm.
+
 To add something for this week or this month, open the **Week** or **Month** tab first and click **New task**. To make it repeat, end it with `daily`, `weekly` or `monthly`.
 
 Good to know:

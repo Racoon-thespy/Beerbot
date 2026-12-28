@@ -14,3 +14,30 @@ public func reminder(day: Day, minute: Int, decisionsWaiting: Int, alreadyFired:
         ($0.rawValue...$0.rawValue + ReminderSlot.grace).contains(minute) && !alreadyFired.contains($0)
     }
 }
+
+/// Five hours after a task was added, he asks about it. Never at night.
+public enum Nudge {
+    static let delay = 300
+    /// From nine in the morning until ten at night.
+    public static let hours = 540..<1320
+    /// The latest a daily task is asked about on the days after the first.
+    static let latest = 1260
+}
+
+/// When to ask about a task on `day`, in minutes after midnight. `minute` is when it was added.
+/// Only for tasks meant for the day they were added, and for daily ones.
+public func nudgeMinute(for task: TaskItem, addedOn added: Day, at minute: Int, on day: Day) -> Int? {
+    let due = max(minute + Nudge.delay, Nudge.hours.lowerBound)
+    let isFirstDay = day == added
+    switch task.repeats {
+    case .none:
+        guard task.startsOn == added else { return nil }
+        // Too late in the evening, or the Mac was off: the next morning.
+        if !isFirstDay { return Nudge.hours.lowerBound }
+    case .daily, .weekdays:
+        if !isFirstDay { return min(due, Nudge.latest) }
+    case .weekly, .monthly:
+        return nil
+    }
+    return Nudge.hours.contains(due) ? due : nil
+}

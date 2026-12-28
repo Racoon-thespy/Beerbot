@@ -72,6 +72,75 @@ import Testing
         #expect(try fired(w, clock, [(11, 0)], on: dec(28)) == [.morning])
     }
 
+    // MARK: Five hours later
+
+    /// Runs a check at each time and returns the tasks he came out for.
+    private func nudged(_ w: World, _ clock: Clock, _ times: [(Int, Int)], on day: Day = dec(25)) throws -> [[String]] {
+        var found: [[String]] = []
+        clock.onNudge = { found.append($0) }
+        for (hour, minute) in times {
+            w.set(day, hour, minute)
+            try clock.check()
+        }
+        return found
+    }
+
+    @Test func aTaskStillOpenAfterFiveHoursBringsHimOutOnce() throws {
+        let w = try World(dec(25), 13)
+        try w.add("a")
+        let clock = Clock(model: w.model, store: w.store)
+        #expect(try nudged(w, clock, [(17, 59), (18, 0), (18, 1), (20, 0)]) == [["a"]])
+        try w.restart()
+        #expect(try nudged(w, Clock(model: w.model, store: w.store), [(20, 1)]).isEmpty)
+        #expect(try nudged(w, clock, [(9, 0), (18, 0)], on: dec(26)).isEmpty)
+    }
+
+    @Test func aFinishedTaskIsLeftInPeace() throws {
+        let w = try World(dec(25), 13)
+        try w.add("a")
+        try w.model.toggle(w.item("a"))
+        #expect(try nudged(w, Clock(model: w.model, store: w.store), [(18, 0)]).isEmpty)
+    }
+
+    @Test func aNudgeMissedDuringSleepComesOnWakingButNotAtNight() throws {
+        let w = try World(dec(25), 13)
+        try w.add("a")
+        let clock = Clock(model: w.model, store: w.store)
+        #expect(try nudged(w, clock, [(22, 0), (23, 30)]).isEmpty)
+        // Saturday too: he was asked to.
+        #expect(try nudged(w, clock, [(8, 59), (10, 15)], on: dec(26)) == [["a"]])
+    }
+
+    @Test func tasksDueTogetherShareOneVisit() throws {
+        let w = try World(dec(25), 13)
+        try w.add("a"); try w.add("b")
+        #expect(try nudged(w, Clock(model: w.model, store: w.store), [(18, 1)]) == [["a", "b"]])
+    }
+
+    @Test func aDailyTaskIsNudgedEveryDay() throws {
+        let w = try World(dec(25), 13)
+        try w.add("a", repeats: .daily)
+        let clock = Clock(model: w.model, store: w.store)
+        #expect(try nudged(w, clock, [(18, 0)]) == [["a"]])
+        #expect(try nudged(w, clock, [(17, 0), (18, 0), (18, 5)], on: dec(26)) == [["a"]])
+    }
+
+    @Test func aDecisionGoesFirstAndTheNudgeAMinuteLater() throws {
+        let (w, clock) = try waiting()
+        try w.add("new")
+        #expect(try nudged(w, clock, [(14, 0)]).isEmpty)
+        #expect(w.model.wakeMinutes(nudged: [:]).contains(14 * 60 + 1))
+        #expect(try nudged(w, clock, [(14, 1)]) == [["new"]])
+    }
+
+    @Test func theClockWakesUpForIt() throws {
+        let w = try World(dec(25), 13)
+        try w.add("a")
+        #expect(w.model.wakeMinutes(nudged: [:]) == [18 * 60])
+        w.set(dec(25), 22, 30)
+        #expect(w.model.wakeMinutes(nudged: [:]).isEmpty)
+    }
+
     @Test func nextCheckIsTheNextThingThatCanHappen() {
         #expect(Clock.nextCheck(after: 0, dueMinutes: []) == 660)
         #expect(Clock.nextCheck(after: 660, dueMinutes: []) == 840)

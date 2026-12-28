@@ -3,9 +3,12 @@ import BeerbotCore
 import BeerbotStore
 import EventKit
 
-/// Wakes up when something can happen: a reminder, a task's own time, the end of an event, or a new day.
+/// Wakes up when something can happen: a reminder, five hours after a task was added, a task's own time, the end of an event, or a new day.
 @MainActor final class Clock {
     var onReminder: ((ReminderSlot) -> Void)?
+
+    /// Gets the names of tasks still open five hours after they were added.
+    var onNudge: (([String]) -> Void)?
 
     private let model: AppModel
     private let store: Store
@@ -13,6 +16,7 @@ import EventKit
     private var observers: [(NotificationCenter, any NSObjectProtocol)] = []
 
     private static let firedKey = "firedReminders"
+    private static let nudgedKey = "nudgedTasks"
 
     private struct Fired: Codable {
         var day: Day
@@ -29,12 +33,29 @@ import EventKit
         var fired = try savedSlots()
         guard let slot = reminder(
             day: model.day, minute: model.minute, decisionsWaiting: model.decisionsWaiting, alreadyFired: fired.slots
-        ) else { return }
+        ) else { return try nudge() }
         // Saved first, so that a crash cannot spill twice.
         fired.slots.insert(slot)
         try store.setState(Self.firedKey, String(decoding: JSONEncoder().encode(fired), as: UTF8.self))
         if slot == .spill { try model.spillIgnored() }
         onReminder?(slot)
+    }
+
+    /// Asks once about each task, or once a day about a daily one.
+    private func nudge() throws {
+        var nudged = try savedNudges()
+        let due = model.nudgesDue(nudged: nudged)
+        guard !due.isEmpty else { return }
+        let listed = Set(model.today.map(\.task.id))
+        nudged = nudged.filter { $0.value == model.day || listed.contains($0.key) }
+        for task in due { nudged[task.id] = model.day }
+        try store.setState(Self.nudgedKey, String(decoding: JSONEncoder().encode(nudged), as: UTF8.self))
+        onNudge?(due.map(\.title))
+    }
+
+    private func savedNudges() throws -> [UUID: Day] {
+        guard let text = try store.state(Self.nudgedKey) else { return [:] }
+        return (try? JSONDecoder().decode([UUID: Day].self, from: Data(text.utf8))) ?? [:]
     }
 
     private func savedSlots() throws -> Fired {
@@ -68,7 +89,7 @@ import EventKit
     func run() {
         do { try check() } catch { NSLog("Beerbot could not check the time: \(error)") }
         timer?.invalidate()
-        let next = Self.nextCheck(after: model.minute, dueMinutes: model.wakeMinutes)
+        let next = Self.nextCheck(after: model.minute, dueMinutes: model.wakeMinutes(nudged: (try? savedNudges()) ?? [:]))
         let calendar = Calendar.current
         let midnight = calendar.startOfDay(for: Date())
         let date = next == 1440

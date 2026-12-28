@@ -35,6 +35,22 @@ import Testing
 
 /// What he says as the day goes on.
 @MainActor @Suite struct SpeechTests {
+    @Test func aNudgeNamesTheTaskUntilItIsDone() throws {
+        let w = try World(dec(25), 9)
+        try w.add("call the bank"); try w.add("b")
+        w.model.speak(about: ["call the bank"])
+        #expect(try #require(w.model.line).contains("call the bank"))
+        w.model.speak(about: ["call the bank", "b"])
+        #expect(try #require(w.model.line).contains("2"))
+        try w.model.drop(w.item("call the bank").task.id)
+        #expect(w.model.line == nil)
+    }
+
+    @Test func longNamesAreCutToFitTheBubble() {
+        let long = String(repeating: "word ", count: 30)
+        #expect(Moment.nudge([long]).lines.allSatisfy { $0.count < 90 && $0.contains("\u{2026}") })
+    }
+
     @Test func silentUntilSomethingHappens() throws {
         let w = try World(dec(25), 9)
         try w.add("a")
