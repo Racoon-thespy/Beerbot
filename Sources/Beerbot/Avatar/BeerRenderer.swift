@@ -26,6 +26,8 @@ import QuartzCore
         var mug: Beer
         var size: SIMD2<Float>
         var split: Float
+        /// Metal rounds the size up to a multiple of 8 and reads these bytes too.
+        var padding: Float = 0
     }
 
     private struct Beer {
