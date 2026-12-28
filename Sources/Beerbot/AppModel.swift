@@ -140,6 +140,8 @@ final class AppModel {
         return try workOutReport(endingOn: lastDay, try store.tasks(), try store.completions(since: Self.longAgo))
     }
 
+    func personalTasks() throws -> Set<UUID> { Set(try store.tasks().lazy.filter(\.isPersonal).map(\.id)) }
+
     private func workOutReport(endingOn lastDay: Day, _ tasks: [TaskItem], _ done: [Completion]) throws -> WeekReport {
         weekReport(
             lastDay: lastDay, asOf: day, tasks: tasks, done: done,

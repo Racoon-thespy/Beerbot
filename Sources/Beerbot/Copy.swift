@@ -62,6 +62,10 @@ enum Copy {
     static func age(_ workdays: Int) -> String { workdays == 1 ? "1 day old" : "\(workdays) days old" }
     static func moved(_ times: Int) -> String { times == 1 ? "moved once" : "moved \(times) times" }
 
+    // Report
+    static func week(_ dates: String) -> String { "Week of \(dates)" }
+    static let stillOpen = "Still open"
+
     // Settings
     static let quickAddShortcut = "Quick add shortcut"
     static let pressKeys = "Press the keys"

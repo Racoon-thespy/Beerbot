@@ -101,9 +101,14 @@ enum QuickAddText {
     }
 
     private static func format(_ day: Day, _ minute: Int, _ style: Date.FormatStyle) -> String {
+        moment(day, minute).formatted(style)
+    }
+
+    /// In UTC, like every style used with it.
+    static func moment(_ day: Day, _ minute: Int = 720) -> Date {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = .gmt
         let parts = DateComponents(year: day.year, month: day.month, day: day.day, hour: minute / 60, minute: minute % 60)
-        return calendar.date(from: parts)!.formatted(style)
+        return calendar.date(from: parts)!
     }
 }

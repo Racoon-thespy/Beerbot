@@ -82,4 +82,58 @@ private func jan(_ day: Int) -> Day { Day(2027, 1, day) }
         try w.model.spillIgnored()
         #expect(try w.model.report(endingOn: dec(31))?.spills == 1)
     }
+
+    // MARK: Copy for work
+
+    private let british = Locale(identifier: "en_GB")
+
+    private func copy(_ w: World, _ lastDay: Day) throws -> String {
+        workCopy(try #require(try w.model.report(endingOn: lastDay)), personal: try w.model.personalTasks(), locale: british)
+    }
+
+    @Test func theWorkCopyIsPlainAndHasNothingPersonal() throws {
+        let w = try World(jan(4))
+        try w.add("Homepage review", repeats: .daily)
+        for title in ["Expense report", "Release sign-off", "dentist", "gym"] { try w.add(title) }
+        for title in ["Homepage review", "gym"] { try w.model.toggle(w.item(title)) }
+        try refresh(w, jan(5))
+        for title in ["Release sign-off", "Homepage review"] { try w.model.toggle(w.item(title)) }
+        try w.model.drop(w.item("Expense report").task.id)
+        try w.model.undoDrop()
+        for title in ["dentist"] { try w.model.setPersonal(w.item(title).task.id, true) }
+        // Marked only after it was finished.
+        let gym = try #require(try w.store.tasks().first { $0.title == "gym" })
+        try w.model.setPersonal(gym.id, true)
+        #expect(try copy(w, jan(7)) == """
+            Week of 1–7 Jan
+
+            Mon 4 Jan
+            • Homepage review
+
+            Tue 5 Jan
+            • Release sign-off
+            • Homepage review
+
+            Still open
+            • Expense report
+            """)
+    }
+
+    @Test func emptyPartsOfTheWorkCopyAreLeftOut() throws {
+        let w = try World(dec(31))
+        try w.add("gym"); try w.add("report")
+        try w.model.toggle(w.item("report"))
+        w.set(jan(1), 10)
+        try w.model.toggle(w.item("gym"))
+        #expect(try copy(w, dec(31)) == "Week of 25–31 Dec\n\nThu 31 Dec\n• report\n\nStill open\n• gym")
+        // Its week was already saved.
+        try w.model.setPersonal(w.item("gym").task.id, true)
+        #expect(try copy(w, dec(31)) == "Week of 25–31 Dec\n\nThu 31 Dec\n• report")
+        #expect(try copy(w, jan(7)) == "Week of 1–7 Jan")
+    }
+
+    @Test func aWeekAcrossTwoMonthsNamesBoth() throws {
+        let w = try World(Day(2026, 11, 28))
+        #expect(try copy(w, dec(3)) == "Week of 27 Nov – 3 Dec")
+    }
 }
