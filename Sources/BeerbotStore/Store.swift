@@ -115,6 +115,36 @@ public final class Store: Sendable {
         try db.write { try Self.write(ledger, "barrel", day.weekStart, $0) }
     }
 
+    /// How many tasks spilled beer, day by day.
+    public func spills(from first: Day, to last: Day) throws -> Int {
+        try db.read {
+            try String.fetchAll(
+                $0, sql: "SELECT json FROM ledger WHERE kind = 'mug' AND day BETWEEN ? AND ?", arguments: [first.iso, last.iso]
+            ).reduce(0) { try $0 + Self.decodeLedger($1).spillCount }
+        }
+    }
+
+    // MARK: Reports
+
+    public func report(lastDay: Day) throws -> WeekReport? {
+        try db.read { try String.fetchOne($0, sql: "SELECT json FROM report WHERE lastDay = ?", arguments: [lastDay.iso]) }
+            .map(Self.decodeReport)
+    }
+
+    public func save(_ report: WeekReport) throws {
+        let json = String(decoding: try JSONEncoder().encode(report), as: UTF8.self)
+        try db.write { try $0.execute(sql: "INSERT OR REPLACE INTO report VALUES (?, ?)", arguments: [report.lastDay.iso, json]) }
+    }
+
+    /// Oldest first.
+    public func reportDays() throws -> [Day] {
+        try db.read { try String.fetchAll($0, sql: "SELECT lastDay FROM report ORDER BY lastDay") }.map(Self.day)
+    }
+
+    private static func decodeReport(_ json: String) throws -> WeekReport {
+        try JSONDecoder().decode(WeekReport.self, from: Data(json.utf8))
+    }
+
     // MARK: Small things
 
     public func rememberedEvents() throws -> Set<String> {
@@ -159,7 +189,8 @@ public final class Store: Sendable {
                 completions: try Row.fetchAll(db, sql: "SELECT * FROM completion ORDER BY at").map(Self.completion),
                 mugs: try ledgers("mug"),
                 barrels: try ledgers("barrel"),
-                rememberedEvents: try String.fetchAll(db, sql: "SELECT key FROM rememberedEvent ORDER BY key"))
+                rememberedEvents: try String.fetchAll(db, sql: "SELECT key FROM rememberedEvent ORDER BY key"),
+                reports: try String.fetchAll(db, sql: "SELECT json FROM report ORDER BY lastDay").map(Self.decodeReport))
         }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -262,4 +293,5 @@ struct Export: Codable {
     var mugs: [String: BeerLedger]
     var barrels: [String: BeerLedger]
     var rememberedEvents: [String]
+    var reports: [WeekReport]
 }

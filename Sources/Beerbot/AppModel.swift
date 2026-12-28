@@ -22,6 +22,8 @@ final class AppModel {
     /// Goes up by one each time he should take a drink.
     private(set) var drinks = 0
     private(set) var day: Day
+    /// The last days of all reports, oldest first. The current week comes last.
+    private(set) var reportDays: [Day] = []
     /// What he is saying, and why.
     private(set) var line: String?
     private(set) var moment: Moment?
@@ -51,6 +53,7 @@ final class AppModel {
 
     private static let spilledKey = "spilledSinceLastTick"
     private static let quietKey = "notNudgedTasks"
+    private static let reportedKey = "reportsSavedUpTo"
 
     init(
         store: Store, now: @escaping () -> Date, timeZone: @escaping () -> TimeZone, calendar: (any CalendarSource)? = nil
@@ -123,7 +126,48 @@ final class AppModel {
         mood = restingMood(MoodInput(
             today: today, day: day, minute: minute, spilledSinceLastTick: try store.state(Self.spilledKey) != nil))
         if let moment, !isTrue(moment) { say(situation) }
+        // The list matters more than its history.
+        do { try saveReports() } catch { NSLog("Beerbot could not save a report: \(error)") }
+        reportDays = ((try? store.reportDays()) ?? []).filter { $0 < day } + [day.reportEnd]
     }
+
+    // MARK: Reports
+
+    /// The current week is worked out now. Earlier ones were saved when they ended.
+    func report(endingOn lastDay: Day) throws -> WeekReport? {
+        guard lastDay >= day else { return try store.report(lastDay: lastDay) }
+        guard lastDay == day.reportEnd else { return nil }
+        return try workOutReport(endingOn: lastDay, try store.tasks(), try store.completions(since: Self.longAgo))
+    }
+
+    private func workOutReport(endingOn lastDay: Day, _ tasks: [TaskItem], _ done: [Completion]) throws -> WeekReport {
+        weekReport(
+            lastDay: lastDay, asOf: day, tasks: tasks, done: done,
+            spills: try store.spills(from: lastDay.adding(days: -6), to: lastDay)
+        ) { $0.droppedAt.map { Day($0, in: self.timeZone()) } }
+    }
+
+    /// Saves every finished week that has something in it, once.
+    private func saveReports() throws {
+        let newest = day.reportEnd.adding(days: -7)
+        let saved = try store.state(Self.reportedKey).flatMap(Day.init(iso:))
+        guard saved != newest else { return }
+        // After flying west a saved week can go on. It is saved again when it is over.
+        if saved.map({ $0 < newest }) ?? true {
+            // The quick lists leave out dropped tasks and old ticks.
+            let tasks = try store.tasks(), done = try store.completions(since: Self.longAgo)
+            let firstDay = (done.map(\.day) + tasks.map { Day($0.createdAt, in: timeZone()) }).min()
+            var lastDay = saved?.adding(days: 7) ?? (firstDay ?? day).reportEnd
+            while lastDay <= newest {
+                let report = try workOutReport(endingOn: lastDay, tasks, done)
+                if !report.isEmpty { try store.save(report) }
+                lastDay = lastDay.adding(days: 7)
+            }
+        }
+        try store.setState(Self.reportedKey, newest.iso)
+    }
+
+    private static let longAgo = Day(2000, 1, 1)
 
     // MARK: Talking
 

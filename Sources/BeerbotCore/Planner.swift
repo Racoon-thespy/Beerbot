@@ -20,6 +20,12 @@ public enum Planner {
         }
     }
 
+    /// What `today` shows as not done, oldest first, without working out what needs a decision.
+    static func open(_ tasks: [TaskItem], ticked: Set<OccurrenceKey>, on day: Day) -> [TaskItem] {
+        tasks.filter { $0.startsOn <= day && isDue($0, on: day) && !ticked.contains(key(for: $0, on: day)) }
+            .sorted { ($0.startsOn, $0.createdAt) < ($1.startsOn, $1.createdAt) }
+    }
+
     public static func week(_ tasks: [TaskItem], _ done: [Completion], on day: Day) -> [ListedTask] {
         let monday = day.weekStart
         let days = (0..<7).map { monday.adding(days: $0) }

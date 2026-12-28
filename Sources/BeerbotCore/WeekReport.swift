@@ -63,22 +63,24 @@ public func weekReport(
         titles[tick.key.taskID].map { WeekReport.Entry(taskID: tick.key.taskID, title: $0, day: tick.day, moves: tick.moves) }
     }
 
+    let over = Set(done.lazy.map(\.key.taskID))
+    let unfinished = kept.filter { $0.repeats != .none || !over.contains($0.id) }
+
     // A one-off or weekly task is open once. Each day of a daily one stands for itself.
-    var missed = Planner.today(kept, done, on: last).filter { !$0.isDone }.map(\.task)
-    let daily = kept.filter { $0.repeats == .daily || $0.repeats == .weekdays }
+    let ticked = Set(done.lazy.map(\.key))
+    var missed = Planner.open(unfinished, ticked: ticked, on: last)
+    let daily = unfinished.filter { $0.repeats == .daily || $0.repeats == .weekdays }
     var earlier = first
     while earlier < last {
-        missed += Planner.today(daily, done, on: earlier).filter { !$0.isDone }.map(\.task)
+        missed += Planner.open(daily, ticked: ticked, on: earlier)
         earlier = earlier.adding(days: 1)
     }
     var seen: Set<UUID> = []
     let open = missed.filter { seen.insert($0.id).inserted }.map(WeekReport.Entry.init)
 
     // The task moved most often is usually planned for later, so it is neither finished nor open.
-    let over = Set(done.lazy.map(\.key.taskID))
-    let unfinished = kept.filter { $0.repeats != .none || !over.contains($0.id) }.map(WeekReport.Entry.init)
     var moved: [UUID: WeekReport.Entry] = [:]
-    for entry in finished + unfinished where entry.moves >= 2 && entry.moves > moved[entry.taskID]?.moves ?? 0 {
+    for entry in finished + unfinished.map(WeekReport.Entry.init) where entry.moves >= 2 && entry.moves > moved[entry.taskID]?.moves ?? 0 {
         moved[entry.taskID] = entry
     }
     let oftenMoved = moved.values.sorted { ($1.moves, $0.title, $0.taskID.uuidString) < ($0.moves, $1.title, $1.taskID.uuidString) }

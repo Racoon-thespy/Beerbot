@@ -153,11 +153,13 @@ private struct Dice: RandomNumberGenerator {
         }
     }
 
+    private func date(_ day: Day) -> Date { try! Date("\(day.iso)T10:00:00Z", strategy: .iso8601) }
+
     /// Two years of heavy use.
     @Test func aLongHistoryStaysQuick() throws {
         let store = try Store(path: ":memory:")
         let today = dec(24), beer = BeerLedger()
-        for i in 0..<20 { try store.save(TaskItem(title: "daily \(i)", repeats: .daily, startsOn: today.adding(days: -700), createdAt: .distantPast)) }
+        for i in 0..<20 { try store.save(TaskItem(title: "daily \(i)", repeats: .daily, startsOn: today.adding(days: -700), createdAt: date(today.adding(days: -700)))) }
         for task in try store.tasks() {
             for back in 1..<700 where back % 3 != 0 {
                 let day = today.adding(days: -back)
@@ -166,12 +168,20 @@ private struct Dice: RandomNumberGenerator {
             }
         }
         for i in 0..<3000 {
-            let task = TaskItem(title: "old \(i)", startsOn: today.adding(days: -i % 700), createdAt: .distantPast)
+            let task = TaskItem(title: "old \(i)", startsOn: today.adding(days: -i % 700), createdAt: date(today.adding(days: -i % 700)))
             try store.save(task)
             let tick = Completion(key: OccurrenceKey(taskID: task.id, period: task.startsOn), day: task.startsOn, at: .distantPast)
             try store.complete(tick, task: task, mug: beer, barrel: beer, day: task.startsOn)
         }
-        let model = try AppModel(store: store, now: Date.init, timeZone: { .gmt })
+        let w = date(today)
+        var model: AppModel!
+        // The first start after the update works out every old week.
+        let start = try ContinuousClock().measure { model = try AppModel(store: store, now: { w }, timeZone: { .gmt }) }
+        print("first start with a long history: \(start), \(model.reportDays.count) reports")
+        #expect(model.reportDays.count == 101 && start < .seconds(10))
+        let live = try ContinuousClock().measure { _ = try model.report(endingOn: model.day.reportEnd) }
+        print("the current report: \(live)")
+        #expect(live < .milliseconds(500))
         let time = try ContinuousClock().measure { for _ in 0..<5 { try model.refresh() } } / 5
         print("refresh with a long history: \(time)")
         #expect(time < .milliseconds(250))

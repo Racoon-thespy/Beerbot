@@ -123,12 +123,15 @@ private let now = Date(timeIntervalSinceReferenceDate: 820_000_000.123456)
         let c = tick(done, on: dec(25))
         try store.complete(c, task: done, mug: beer(c.key), barrel: beer(c.key), day: dec(25))
         try store.rememberEvent("standup")
+        let report = weekReport(lastDay: dec(31), asOf: dec(31), tasks: [done], done: [c], spills: 0) { _ in nil }
+        try store.save(report)
         let export = try JSONDecoder().decode(Export.self, from: store.exportJSON())
         #expect(Set(export.tasks) == [dropped, done])
         #expect(export.completions == [c])
         #expect(export.mugs == ["2026-12-25": beer(c.key)])
         #expect(export.barrels == ["2026-12-21": beer(c.key)])
         #expect(export.rememberedEvents == ["standup"])
+        #expect(export.reports == [report])
     }
 
     /// A file as Version 1 left it.
@@ -173,5 +176,27 @@ private let now = Date(timeIntervalSinceReferenceDate: 820_000_000.123456)
             try store.save(task)
         }
         #expect(try Store(path: path).tasks() == [task])
+    }
+
+    @Test func reportsAreKeptByTheirLastDay() throws {
+        let store = try Store(path: ":memory:")
+        func report(_ day: Day, spills: Int) -> WeekReport {
+            weekReport(lastDay: day, asOf: day, tasks: [], done: [], spills: spills) { _ in nil }
+        }
+        for (day, spills) in [(dec(31), 1), (dec(24), 2), (dec(31), 3)] { try store.save(report(day, spills: spills)) }
+        #expect(try store.reportDays() == [dec(24), dec(31)])
+        #expect(try store.report(lastDay: dec(31)) == report(dec(31), spills: 3))
+        #expect(try store.report(lastDay: dec(17)) == nil)
+    }
+
+    @Test func spillsAreCountedAcrossDays() throws {
+        let store = try Store(path: ":memory:")
+        for day in [dec(24), dec(25), dec(31)] {
+            var mug = BeerLedger()
+            for _ in 0..<2 { mug.spill(OccurrenceKey(taskID: UUID(), period: day)) }
+            try store.saveMug(mug, on: day)
+            try store.saveBarrel(mug, weekOf: day)
+        }
+        #expect(try store.spills(from: dec(25), to: dec(31)) == 4)
     }
 }
