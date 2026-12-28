@@ -16,6 +16,24 @@ import Testing
         #expect(!inToday(task, dec(28)))
     }
 
+    @Test func aTaskForThisWeekReachesTodayOnThursdayAndNeverRepeats() {
+        #expect(Planner.start(inWeekOf: dec(21)) == dec(24))
+        #expect(Planner.start(inWeekOf: dec(26)) == dec(26))
+        let task = make(startsOn: Planner.start(inWeekOf: dec(21)))
+        #expect(!inToday(task, dec(23)) && inToday(task, dec(24)))
+        #expect(Planner.week([task], [], on: dec(21)).count == 1)
+        #expect(Planner.week([task], [ticked(task, on: dec(24))], on: dec(28)).isEmpty)
+    }
+
+    @Test func aTaskForThisMonthReachesTodayForTheLastFiveDays() {
+        #expect(Planner.start(inMonthOf: dec(3)) == dec(27))
+        #expect(Planner.start(inMonthOf: dec(29)) == dec(29))
+        let task = make(startsOn: Planner.start(inMonthOf: dec(3)))
+        #expect(!inToday(task, dec(26)) && inToday(task, dec(27)))
+        #expect(Planner.month([task], [], on: dec(3)).count == 1)
+        #expect(Planner.week([task], [], on: dec(3)).isEmpty)
+    }
+
     @Test func weeklyDoneEarlierThisWeekStaysOutOfToday() {
         let task = make(repeats: .weekly, startsOn: dec(21))
         #expect(!inToday(task, dec(24), [ticked(task, on: dec(22))]))

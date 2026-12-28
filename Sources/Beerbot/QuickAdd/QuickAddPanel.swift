@@ -19,7 +19,7 @@ import SwiftUI
         hidesOnDeactivate = false
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
         contentView = NSHostingView(rootView: QuickAddView(
-            model: model, app: app,
+            model: model,
             showList: { [weak self] in
                 self?.orderOut(nil)
                 self?.onShowList()
@@ -27,8 +27,10 @@ import SwiftUI
             close: { [weak self] in self?.orderOut(nil) }))
     }
 
-    func toggle() {
+    /// A task added while Week or Month is open is for this week or this month.
+    func toggle(for tab: ListState.Tab = .today) {
         guard !isVisible else { return orderOut(nil) }
+        model.tab = tab
         let mouse = NSEvent.mouseLocation
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ?? .main else { return }
         let area = screen.visibleFrame

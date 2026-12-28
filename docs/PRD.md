@@ -71,6 +71,7 @@ flowchart LR
 - The list has Today, Week and Month tabs. While the list is open, the barrel stands beside him on all three, and the Week tab includes the daily tasks. Repeating tasks reset at the start of each period, and weeks start on Monday.
 - A missed daily task does not pile up. The next day brings one fresh copy, and three misses in a row trigger a decision.
 - Weekly tasks also appear in Today from Thursday until they are done or the week ends. Monthly ones appear for the last 5 days of the month. With a date, such as “pay rent 5 jan monthly”, they repeat on that day and appear from 4 days before it.
+- A task added while the Week or Month tab is open is for this week or this month, once. The box says so, and that can be removed. It reaches Today on Thursday, or for the last 5 days of the month. Typed words such as “weekly” or “fri” win over the tab.
 - Do today brings any task into Today at once. A weekly or monthly task that is moved comes back on the day chosen.
 
 ### The list

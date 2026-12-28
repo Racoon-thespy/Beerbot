@@ -11,15 +11,39 @@ import Observation
     /// The date words the owner chose to keep as plain text.
     private var removedWords: String?
 
+    /// The tab he was asked from. Decides when a task without a date of its own is for.
+    var tab = ListState.Tab.today
+
     init(app: AppModel) { self.app = app }
 
     var parsed: QuickAdd {
-        let found = parseQuickAdd(text, today: app.day, minute: app.minute, ignoringDate: false)
-        guard let words = found.matchedText, words == removedWords else { return found }
-        return parseQuickAdd(text, today: app.day, minute: app.minute, ignoringDate: true)
+        var found = parseQuickAdd(text, today: app.day, minute: app.minute, ignoringDate: false)
+        if let words = found.matchedText, words == removedWords {
+            found = parseQuickAdd(text, today: app.day, minute: app.minute, ignoringDate: true)
+        }
+        if found.matchedText == nil {
+            switch tab {
+            case .today: break
+            case .week: found.day = Planner.start(inWeekOf: app.day)
+            case .month: found.day = Planner.start(inMonthOf: app.day)
+            }
+        }
+        return found
     }
 
-    func removeChip() { removedWords = parsed.matchedText }
+    /// When the task is for, unless that is simply today.
+    var chip: String? {
+        if let typed = QuickAddText.chip(parsed, today: app.day) { return typed }
+        return switch tab {
+        case .today: nil
+        case .week: Copy.thisWeek
+        case .month: Copy.thisMonth
+        }
+    }
+
+    func removeChip() {
+        if let words = parsed.matchedText { removedWords = words } else { tab = .today }
+    }
 
     /// False if there was nothing to save or it could not be saved. The text is kept then.
     func save() -> Bool {

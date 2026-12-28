@@ -120,6 +120,12 @@ public enum Planner {
         isPulledIn(task, thisPeriodOf: day) && task.pinnedOn! <= day
     }
 
+    /// The day a one-off task for this week reaches Today.
+    public static func start(inWeekOf day: Day) -> Day { max(day, day.weekStart.adding(days: 3)) }
+
+    /// The same for a task for this month.
+    public static func start(inMonthOf day: Day) -> Day { max(day, day.lastOfMonth.adding(days: -4)) }
+
     private static func due(_ dueDay: Int, inMonthOf day: Day) -> Day {
         let last = day.lastOfMonth
         return Day(last.year, last.month, min(dueDay, last.day))

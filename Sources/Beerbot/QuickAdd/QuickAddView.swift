@@ -3,7 +3,6 @@ import SwiftUI
 
 struct QuickAddView: View {
     @Bindable var model: QuickAddModel
-    let app: AppModel
     let showList: () -> Void
     let close: () -> Void
 
@@ -16,7 +15,7 @@ struct QuickAddView: View {
             } onDown: {
                 showList()
             }
-            if let chip = QuickAddText.chip(model.parsed, today: app.day) {
+            if let chip = model.chip {
                 Button { model.removeChip() } label: {
                     Label(chip, systemImage: "xmark.circle.fill").labelStyle(.titleAndIcon)
                 }

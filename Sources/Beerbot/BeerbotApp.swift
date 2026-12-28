@@ -84,7 +84,7 @@ enum BeerbotApp {
         // A new task can have a time of its own to wake up for.
         quickAdd.model.onSaved = { [weak self] in self?.clock.run() }
         list = ListPanel(app: model)
-        list.onNewTask = { [weak self] in self?.quickAdd.toggle() }
+        list.onNewTask = { [weak self] in self?.toggleQuickAdd() }
         list.onSettings = { [weak self] in self?.showSettings() }
         list.onVisibilityChange = { [weak self] in
             face.setBarrel($0)
@@ -124,8 +124,10 @@ enum BeerbotApp {
     }
 
     private func useShortcut(_ shortcut: Shortcut) throws {
-        try hotKey.register(shortcut) { [weak self] in self?.quickAdd.toggle() }
+        try hotKey.register(shortcut) { [weak self] in self?.toggleQuickAdd() }
     }
+
+    private func toggleQuickAdd() { quickAdd.toggle(for: list.isOpen ? list.state.tab : .today) }
 
     private func showSettings() {
         list.close()
