@@ -34,14 +34,17 @@ struct ListGeometry {
 
     init(app: AppModel) { state = ListState(app: app) }
 
-    /// Opens on Today, or on the report that ends on `report`.
+    /// Opens on Today, or on the report that ends on `report`. With the list already open, a report turns the page.
     func toggle(under avatar: NSRect, report: Day? = nil) {
-        guard !isOpen else { return close() }
+        if isOpen {
+            if let report { state.openReport(report) } else { close() }
+            return
+        }
         isOpen = true
         // The last one may still be closing.
         window?.orderOut(nil)
         // Built again each time, so it opens on Today with the keyboard ready.
-        state.tab = .today
+        state.tab = report == nil ? .today : .week
         if let report { state.openReport(report) } else { state.closeReport() }
         state.isOpen = false
         state.emptyLine = state.app.emptyLine()

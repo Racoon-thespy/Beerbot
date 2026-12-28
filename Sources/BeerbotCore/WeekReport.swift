@@ -41,8 +41,10 @@ extension Day {
 
 /// `day` is today. Days still to come are left out while the week is running.
 /// `tasks` and `done` have to be complete, dropped tasks and old ticks included.
+/// Moving a daily task forgets which day it started, so what it had missed by then comes in `missedBeforeMove`.
 public func weekReport(
-    lastDay: Day, asOf day: Day, tasks: [TaskItem], done: [Completion], spills: Int, droppedOn: (TaskItem) -> Day?
+    lastDay: Day, asOf day: Day, tasks: [TaskItem], done: [Completion], spills: Int,
+    missedBeforeMove: Set<OccurrenceKey> = [], droppedOn: (TaskItem) -> Day?
 ) -> WeekReport {
     let first = lastDay.adding(days: -6), last = min(lastDay, day)
     // Everything as it was at the end of `last`.
@@ -68,13 +70,11 @@ public func weekReport(
 
     // A one-off or weekly task is open once. Each day of a daily one stands for itself.
     let ticked = Set(done.lazy.map(\.key))
-    var missed = Planner.open(unfinished, ticked: ticked, on: last)
-    let daily = unfinished.filter { $0.repeats == .daily || $0.repeats == .weekdays }
-    var earlier = first
-    while earlier < last {
-        missed += Planner.open(daily, ticked: ticked, on: earlier)
-        earlier = earlier.adding(days: 1)
-    }
+    let today = Planner.open(unfinished, ticked: ticked, on: last)
+    var copies = Set(unfinished.flatMap { Planner.missed($0, ticked: ticked, from: first, before: last) })
+    copies.formUnion(missedBeforeMove.filter { first <= $0.period && $0.period < last && !ticked.contains($0) })
+    let daily = unfinished.flatMap { task in Array(repeating: task, count: copies.count { $0.taskID == task.id }) }
+    let missed = today + daily
     var seen: Set<UUID> = []
     let open = missed.filter { seen.insert($0.id).inserted }.map(WeekReport.Entry.init)
 

@@ -84,6 +84,27 @@ private func jan(_ day: Int) -> Day { Day(2027, 1, day) }
         #expect(try w.model.report(endingOn: dec(31))?.spills == 1)
     }
 
+    @Test func movingADailyTaskDoesNotHideItsMisses() throws {
+        let w = try World(dec(21))
+        try w.add("gym", repeats: .daily)
+        try refresh(w, dec(26))
+        try w.model.toggle(w.item("gym"))
+        try refresh(w, dec(29))
+        // Friday, Sunday, Monday, and today's.
+        #expect(try w.model.report(endingOn: dec(31))?.openCount == 4)
+        try w.model.move(w.item("gym").task.id, to: dec(31))
+        #expect(try w.model.report(endingOn: dec(31))?.openCount == 3)
+        #expect(try w.model.report(endingOn: dec(31))?.open.map(\.title) == ["gym"])
+        try w.restart()
+        try refresh(w, dec(31))
+        try w.model.move(w.item("gym").task.id, to: jan(5))
+        #expect(try w.model.report(endingOn: dec(31))?.openCount == 3)
+        try refresh(w, jan(1))
+        #expect(try w.model.report(endingOn: dec(31))?.openCount == 3)
+        // The next week starts clean.
+        #expect(try w.model.report(endingOn: jan(7))?.openCount == 0)
+    }
+
     // MARK: Copy for work
 
     private let british = Locale(identifier: "en_GB")
@@ -176,7 +197,14 @@ private func jan(_ day: Int) -> Day { Day(2027, 1, day) }
         let him = NSRect(x: 600, y: 600, width: 340, height: 170)
         list.toggle(under: him, report: dec(24))
         #expect(list.state.reportDay == dec(24))
-        list.close()
+        // Its way back says Week.
+        list.state.closeReport()
+        #expect(list.state.tab == .week)
+        // He brings one while the list is open: a click turns the page instead of closing it.
+        list.toggle(under: him, report: dec(31))
+        #expect(list.isOpen && list.state.reportDay == dec(31))
+        list.toggle(under: him)
+        #expect(!list.isOpen)
         list.toggle(under: him)
         #expect(list.state.reportDay == nil && list.state.tab == .today)
         list.close()

@@ -54,6 +54,7 @@ final class AppModel {
     private static let spilledKey = "spilledSinceLastTick"
     private static let quietKey = "notNudgedTasks"
     private static let reportedKey = "reportsSavedUpTo"
+    private static let missedKey = "missedBeforeMove"
 
     init(
         store: Store, now: @escaping () -> Date, timeZone: @escaping () -> TimeZone, calendar: (any CalendarSource)? = nil
@@ -145,8 +146,22 @@ final class AppModel {
     private func workOutReport(endingOn lastDay: Day, _ tasks: [TaskItem], _ done: [Completion]) throws -> WeekReport {
         weekReport(
             lastDay: lastDay, asOf: day, tasks: tasks, done: done,
-            spills: try store.spills(from: lastDay.adding(days: -6), to: lastDay)
+            spills: try store.spills(from: lastDay.adding(days: -6), to: lastDay), missedBeforeMove: try missedBeforeMove()
         ) { $0.droppedAt.map { Day($0, in: self.timeZone()) } }
+    }
+
+    private func missedBeforeMove() throws -> Set<OccurrenceKey> {
+        guard let text = try store.state(Self.missedKey) else { return [] }
+        return (try? JSONDecoder().decode(Set<OccurrenceKey>.self, from: Data(text.utf8))) ?? []
+    }
+
+    /// Only the current week matters, because the ones before are saved.
+    private func rememberMisses(of task: TaskItem) throws {
+        let first = day.reportEnd.adding(days: -6)
+        let new = Planner.missed(task, ticked: Set(done.map(\.key)), from: first, before: day)
+        guard !new.isEmpty else { return }
+        let known = try missedBeforeMove().filter { $0.period >= first }.union(new)
+        try store.setState(Self.missedKey, String(decoding: JSONEncoder().encode(known), as: UTF8.self))
     }
 
     /// Saves every finished week that has something in it, once.
@@ -244,7 +259,10 @@ final class AppModel {
         let remembered = try store.rememberedEvents()
         var used = try store.eventKeys()
         for event in found where remembered.contains(event.id) && used.insert(event.key(on: day)).inserted {
-            try store.save(task(from: event))
+            var task = task(from: event)
+            // Marked once, it stays marked.
+            task.isPersonal = try store.lastTask(ofEvent: event.id)?.isPersonal ?? false
+            try store.save(task)
         }
         events = found.filter { !used.contains($0.key(on: day)) && $0.end > now() }
     }
@@ -328,6 +346,7 @@ final class AppModel {
         try refresh()
         guard let task = tasks.first(where: { $0.id == id }) else { return }
         lastDrop?.beer = nil
+        try rememberMisses(of: task)
         try saveAndSettle(Decisions.move(task, to: target))
     }
 

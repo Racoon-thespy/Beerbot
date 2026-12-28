@@ -164,6 +164,16 @@ public final class Store: Sendable {
         try db.read { try String.fetchSet($0, sql: "SELECT eventKey FROM task WHERE eventKey IS NOT NULL") }
     }
 
+    /// The newest task made from a repeating event.
+    public func lastTask(ofEvent id: String) throws -> TaskItem? {
+        try db.read {
+            try Row.fetchOne($0, sql: """
+                SELECT * FROM task WHERE length(eventKey) = length(?1) + 11 AND substr(eventKey, 1, length(?1) + 1) = ?1 || '@'
+                ORDER BY substr(eventKey, -10) DESC LIMIT 1
+                """, arguments: [id]).map(Self.task)
+        }
+    }
+
     public func state(_ key: String) throws -> String? {
         try db.read { try String.fetchOne($0, sql: "SELECT value FROM state WHERE key = ?", arguments: [key]) }
     }

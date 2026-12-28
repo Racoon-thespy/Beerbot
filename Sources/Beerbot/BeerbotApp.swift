@@ -59,6 +59,7 @@ enum BeerbotApp {
         let mouse = NSEvent.mouseLocation
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(mouse) }) ?? .main else { return }
         avatar.comeOut(on: screen, for: .corner)
+        broughtReport = nil
         avatar.onClick()
     }
 
@@ -77,6 +78,7 @@ enum BeerbotApp {
         corner.start()
         clock.onReminder = { [weak self] slot in
             guard let self else { return }
+            broughtReport = nil
             model.speak(at: slot)
             comeOutAndTalk(for: .reminder)
         }
@@ -88,6 +90,7 @@ enum BeerbotApp {
         }
         clock.onNudge = { [weak self] names in
             guard let self else { return }
+            broughtReport = nil
             model.speak(about: names)
             comeOutAndTalk(for: .nudge)
         }

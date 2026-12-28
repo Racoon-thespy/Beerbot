@@ -26,6 +26,18 @@ public enum Planner {
             .sorted { ($0.startsOn, $0.createdAt) < ($1.startsOn, $1.createdAt) }
     }
 
+    /// Copies of a daily task that were not ticked, from `first` until the day before `day`.
+    public static func missed(_ task: TaskItem, ticked: Set<OccurrenceKey>, from first: Day, before day: Day) -> [OccurrenceKey] {
+        guard task.repeats == .daily || task.repeats == .weekdays else { return [] }
+        var keys: [OccurrenceKey] = []
+        var copy = max(first, task.startsOn)
+        while copy < day {
+            if isDue(task, on: copy) { keys.append(key(for: task, on: copy)) }
+            copy = copy.adding(days: 1)
+        }
+        return keys.filter { !ticked.contains($0) }
+    }
+
     public static func week(_ tasks: [TaskItem], _ done: [Completion], on day: Day) -> [ListedTask] {
         let monday = day.weekStart
         let days = (0..<7).map { monday.adding(days: $0) }

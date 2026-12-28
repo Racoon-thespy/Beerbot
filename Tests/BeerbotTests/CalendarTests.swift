@@ -165,4 +165,24 @@ import Testing
         try w.model.refresh()
         #expect(!w.model.calendarRefused)
     }
+
+    @Test func aPersonalRepeatStaysPersonal() throws {
+        let w = try world()
+        calendar.events = [24, 25, 26].map { event(w, "r", dec($0), repeating: true) } + [event(w, "r2", dec(25), repeating: true)]
+        try w.model.refresh()
+        try w.model.accept(w.model.events[0])
+        try w.model.setPersonal(w.item("Event r").task.id, true)
+        w.set(dec(25), 9)
+        try w.model.refresh()
+        let next = try #require(w.model.today.first { $0.task.eventKey == "r@2026-12-25" })
+        #expect(next.task.isPersonal)
+        // Another event with a similar name is not.
+        try w.model.accept(try #require(w.model.events.first { $0.id == "r2" }))
+        #expect(!w.item("Event r2").task.isPersonal)
+        // Switching it off lasts too.
+        try w.model.setPersonal(next.task.id, false)
+        w.set(dec(26), 9)
+        try w.model.refresh()
+        #expect(w.model.today.first { $0.task.eventKey == "r@2026-12-26" }?.task.isPersonal == false)
+    }
 }
