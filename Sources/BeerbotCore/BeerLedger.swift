@@ -50,6 +50,8 @@ public struct BeerLedger: Codable, Equatable, Sendable {
         pours.removeAll { $0.key == key }
     }
 
+    public var spillCount: Int { spills.count }
+
     /// Counts once per key.
     public mutating func spill(_ key: OccurrenceKey) {
         spills.insert(key)
