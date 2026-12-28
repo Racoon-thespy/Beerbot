@@ -3,14 +3,17 @@ import BeerbotCore
 import BeerbotStore
 import EventKit
 
-/// Wakes up when something can happen: a reminder, five hours after a task was added, a task's own time, the end of an event, or a new day.
+/// Wakes up when something can happen: a reminder, Thursday's report, five hours after a task was added, a task's own time, the end of an event, or a new day.
 @MainActor final class Clock {
     var onReminder: ((ReminderSlot) -> Void)?
 
     /// Gets the names of tasks still open five hours after they were added.
     var onNudge: (([String]) -> Void)?
 
-    /// He only asks once, so not while the screen is locked or off.
+    /// Gets the last day of a report that is ready.
+    var onReport: ((Day) -> Void)?
+
+    /// He only comes once, so not while the screen is locked or off.
     var canBeSeen: () -> Bool = { true }
 
     private let model: AppModel
@@ -20,6 +23,7 @@ import EventKit
 
     private static let firedKey = "firedReminders"
     private static let nudgedKey = "nudgedTasks"
+    private static let shownKey = "lastReportShown"
 
     private struct Fired: Codable {
         var day: Day
@@ -36,12 +40,41 @@ import EventKit
         var fired = try savedSlots()
         guard let slot = reminder(
             day: model.day, minute: model.minute, decisionsWaiting: model.decisionsWaiting, alreadyFired: fired.slots
-        ) else { return try nudge() }
+        ) else {
+            if try !bringReport() { try nudge() }
+            return
+        }
         // Saved first, so that a crash cannot spill twice.
         fired.slots.insert(slot)
         try store.setState(Self.firedKey, String(decoding: JSONEncoder().encode(fired), as: UTF8.self))
         if slot == .spill { try model.spillIgnored() }
         onReminder?(slot)
+    }
+
+    /// False if there is nothing to bring.
+    private func bringReport() throws -> Bool {
+        guard canBeSeen(), let lastDay = try waitingReport() else { return false }
+        try store.setState(Self.shownKey, lastDay.iso)
+        onReport?(lastDay)
+        return true
+    }
+
+    /// The report he should come out with now, unless that week was empty.
+    private func waitingReport() throws -> Day? {
+        guard let lastDay = reportDue(day: model.day, minute: model.minute, lastShown: try lastShown()),
+              let report = try model.report(endingOn: lastDay), !report.isEmpty else { return nil }
+        return lastDay
+    }
+
+    private func lastShown() throws -> Day? { try store.state(Self.shownKey).flatMap(Day.init(iso:)) }
+
+    /// When a report can be due later today. One that had to wait gets the next minute.
+    private func reportMinutes() throws -> [Int] {
+        let shown = try lastShown()
+        // Thursday's own report, or one that waited overnight.
+        let minute = model.day.reportEnd == model.day ? reportMinute : Nudge.hours.lowerBound
+        let later = reportDue(day: model.day, minute: minute, lastShown: shown) == nil ? [] : [minute]
+        return try later + (waitingReport() == nil ? [] : [model.minute + 1])
     }
 
     /// Asks once about each task, or once a day about a daily one.
@@ -94,7 +127,9 @@ import EventKit
 
     var nextMinute: Int {
         // Unlocking or lighting the screen is a check of its own.
-        let due = canBeSeen() ? model.wakeMinutes(nudged: (try? savedNudges()) ?? [:]) : model.wakeMinutes
+        let due = canBeSeen()
+            ? model.wakeMinutes(nudged: (try? savedNudges()) ?? [:]) + ((try? reportMinutes()) ?? [])
+            : model.wakeMinutes
         return Self.nextCheck(after: model.minute, dueMinutes: due)
     }
 

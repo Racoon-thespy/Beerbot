@@ -1,4 +1,5 @@
 import AppKit
+import BeerbotCore
 import BeerbotStore
 
 @main
@@ -23,6 +24,8 @@ enum BeerbotApp {
     private let hotKey = HotKey()
     private let settings = SettingsWindow()
     private var store: Store!
+    /// The report he came out with. A click opens it for as long as he is out.
+    private var broughtReport: Day?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.mainMenu = MainMenu.make()
@@ -77,12 +80,21 @@ enum BeerbotApp {
             model.speak(at: slot)
             comeOutAndTalk(for: .reminder)
         }
+        clock.onReport = { [weak self] lastDay in
+            guard let self else { return }
+            model.speakAboutReport()
+            comeOutAndTalk(for: .report)
+            broughtReport = lastDay
+        }
         clock.onNudge = { [weak self] names in
             guard let self else { return }
             model.speak(about: names)
             comeOutAndTalk(for: .nudge)
         }
-        avatar.onLeave = { [weak self] in self?.bubble.hide() }
+        avatar.onLeave = { [weak self] in
+            self?.bubble.hide()
+            self?.broughtReport = nil
+        }
         quickAdd = QuickAddPanel(app: model)
         quickAdd.onShowList = { [weak self] in self?.showList() }
         // A new task can have a time of its own to wake up for.
@@ -103,7 +115,8 @@ enum BeerbotApp {
             // What he just said moves from the bubble to the bill.
             if !list.isOpen, !bubble.isShowing { model.speak() }
             bubble.hide()
-            list.toggle(under: avatar.largeFrame)
+            list.toggle(under: avatar.largeFrame, report: broughtReport)
+            broughtReport = nil
         }
         bubble.onClick = avatar.onClick
         // Last, because it can bring him out at once.

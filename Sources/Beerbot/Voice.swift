@@ -10,6 +10,8 @@ enum Moment: Hashable {
     case emptyList
     /// Names of tasks still open five hours after they were added.
     case nudge([String])
+    /// The report of the week can be read.
+    case reportReady
     /// How a week went.
     case report(finished: Int, total: Int)
 
@@ -21,6 +23,7 @@ enum Moment: Hashable {
         case .spilled: Copy.spilled
         case .emptyList: Copy.emptyList
         case .nudge(let names): names.count == 1 ? Copy.nudge(names[0]) : Copy.nudge(names.count)
+        case .reportReady: Copy.reportReady
         case .report(_, 0): Copy.emptyList
         case .report(0, _): Copy.reportNothing
         case .report(let finished, let total):

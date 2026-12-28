@@ -68,6 +68,7 @@ enum Copy {
     static let reportMost = ["Not bad. I’ve seen worse. From you.", "Mostly done. Like most things you start."]
     static let reportSome = ["Well, you tried. Some of the time.", "The list won this week."]
     static let reportNothing = ["Zero. Bold week.", "I stayed sober. Thanks for that."]
+    static let reportReady = ["Your week’s bill is ready. Sit down first.", "I wrote down everything you did. It was quick."]
     static let finished = "finished"
     static let bestDay = "Best day"
     static let spilledBeer = "Beer spilled"

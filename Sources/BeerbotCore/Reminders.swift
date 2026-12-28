@@ -41,3 +41,17 @@ public func nudgeMinute(for task: TaskItem, addedOn added: Day, at minute: Int, 
     }
     return Nudge.hours.contains(due) ? due : nil
 }
+
+/// Thursday evening, when the report of the week is ready.
+public let reportMinute = 1260
+
+/// The last day of the report to bring out now. One that nobody could see waits for the next days,
+/// but not until the next Thursday.
+public func reportDue(day: Day, minute: Int, lastShown: Day?) -> Day? {
+    guard Nudge.hours.contains(minute) else { return nil }
+    let isThursday = day.reportEnd == day
+    if isThursday && minute < reportMinute { return nil }
+    let lastDay = isThursday ? day : day.reportEnd.adding(days: -7)
+    if let lastShown, lastShown >= lastDay { return nil }
+    return lastDay
+}

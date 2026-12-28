@@ -180,4 +180,71 @@ import Testing
         try w.restart()
         #expect(try nudged(w, Clock(model: w.model, store: w.store), [(14, 5)], on: dec(31)).isEmpty)
     }
+
+    // MARK: Thursday evening
+
+    /// Runs a check at each time and returns everything he came out for.
+    private func visits(_ w: World, _ clock: Clock, _ times: [(Int, Int)], on day: Day = dec(31)) throws -> [String] {
+        var found: [String] = []
+        clock.onReminder = { found.append("\($0)") }
+        clock.onReport = { found.append("report \($0.iso)") }
+        clock.onNudge = { found.append("nudge " + $0.joined(separator: " ")) }
+        for (hour, minute) in times {
+            w.set(day, hour, minute)
+            try clock.check()
+        }
+        return found
+    }
+
+    @Test func theReportComesOnceOnThursdayEvening() throws {
+        let w = try World(dec(28))
+        try w.add("a")
+        try w.model.toggle(w.item("a"))
+        let clock = Clock(model: w.model, store: w.store)
+        #expect(try visits(w, clock, [(20, 59), (21, 0), (21, 1)]) == ["report 2026-12-31"])
+        try w.restart()
+        let again = Clock(model: w.model, store: w.store)
+        #expect(try visits(w, again, [(21, 30)]).isEmpty)
+        #expect(try visits(w, again, [(9, 0)], on: Day(2027, 1, 1)).isEmpty)
+    }
+
+    @Test func aMissedReportComesTheNextMorning() throws {
+        let w = try World(dec(28))
+        try w.add("a")
+        try w.model.toggle(w.item("a"))
+        let clock = Clock(model: w.model, store: w.store)
+        clock.canBeSeen = { false }
+        #expect(try visits(w, clock, [(21, 0)]).isEmpty)
+        clock.canBeSeen = { true }
+        w.set(Day(2027, 1, 1), 0)
+        try w.model.refresh()
+        #expect(clock.nextMinute == 540)
+        #expect(try visits(w, clock, [(8, 59), (9, 0), (9, 1)], on: Day(2027, 1, 1)) == ["report 2026-12-31"])
+    }
+
+    @Test func anEmptyWeekBringsNobodyOut() throws {
+        let w = try World(dec(28))
+        try w.add("later", day: Day(2027, 1, 20))
+        let clock = Clock(model: w.model, store: w.store)
+        #expect(try visits(w, clock, [(21, 0), (21, 1)]).isEmpty)
+        // And he does not keep looking.
+        #expect(clock.nextMinute == 1440)
+    }
+
+    @Test func theReportGoesBeforeTheNudge() throws {
+        let w = try World(dec(31), 16)
+        try w.add("a")
+        let clock = Clock(model: w.model, store: w.store)
+        #expect(try visits(w, clock, [(21, 0)]) == ["report 2026-12-31"])
+        #expect(clock.nextMinute == 21 * 60 + 1)
+        #expect(try visits(w, clock, [(21, 1), (21, 2)]) == ["nudge a"])
+    }
+
+    @Test func theClockWakesUpForTheReport() throws {
+        let w = try World(dec(31), 17, 30)
+        #expect(Clock(model: w.model, store: w.store).nextMinute == 21 * 60)
+        w.set(dec(30), 17, 30)
+        try w.model.refresh()
+        #expect(Clock(model: w.model, store: w.store).nextMinute == 1440)
+    }
 }

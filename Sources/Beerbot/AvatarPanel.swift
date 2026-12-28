@@ -49,8 +49,9 @@ final class HoverView: NSView {
 enum ComeOutReason {
     case corner
     case reminder
-    /// Stays longer, because this is the only time he asks.
+    /// These two stay longer, because he only comes once.
     case nudge
+    case report
 }
 
 /// Brings him out and puts him away again.
@@ -136,7 +137,7 @@ enum ComeOutReason {
         switch reason {
         case .corner: break
         case .reminder: hideSoon(after: 6)
-        case .nudge: hideSoon(after: 15)
+        case .nudge, .report: hideSoon(after: 15)
         }
         guard isMoving else { return }
         self.screen = screen

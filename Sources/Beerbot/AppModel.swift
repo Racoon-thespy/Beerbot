@@ -183,6 +183,8 @@ final class AppModel {
     /// Tasks that were added five hours ago and are still open.
     func speak(about names: [String]) { say(.nudge(names)) }
 
+    func speakAboutReport() { say(.reportReady) }
+
     func emptyLine() -> String { voice.line(for: .emptyList) }
     func verdict(on report: WeekReport) -> String { voice.line(for: .report(finished: report.finished.count, total: report.total)) }
 
@@ -202,7 +204,7 @@ final class AppModel {
         case .waiting(let days): waitingDays == days
         case .spilled: mood == .imFine
         case .dayDone: mood == .proudOfYou
-        case .ticked, .emptyList, .report: true
+        case .ticked, .emptyList, .report, .reportReady: true
         case .nudge(let names): names.allSatisfy { name in today.contains { !$0.isDone && $0.task.title == name } }
         }
     }
