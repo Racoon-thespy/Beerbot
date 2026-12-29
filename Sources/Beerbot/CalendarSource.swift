@@ -17,6 +17,8 @@ struct CalendarEvent: Identifiable, Equatable {
 @MainActor protocol CalendarSource: AnyObject {
     var hasAccess: Bool { get }
     func requestAccess() async -> Bool
+    /// Asks for changes made elsewhere, such as an event moved in Google Calendar.
+    func fetchNews()
     func events(on day: Day, in tz: TimeZone) -> [CalendarEvent]
 }
 
@@ -29,6 +31,9 @@ struct CalendarEvent: Identifiable, Equatable {
     func requestAccess() async -> Bool {
         (try? await store.requestFullAccessToEvents()) ?? false
     }
+
+    /// The Mac only looks at Google every now and then by itself.
+    func fetchNews() { store.refreshSourcesIfNecessary() }
 
     func events(on day: Day, in tz: TimeZone) -> [CalendarEvent] {
         guard hasAccess else { return [] }

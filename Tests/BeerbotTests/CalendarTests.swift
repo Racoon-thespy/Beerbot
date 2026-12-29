@@ -10,6 +10,12 @@ import Testing
     var events: [CalendarEvent] = []
     var hasAccess: Bool { allowed }
     func requestAccess() async -> Bool { allowed }
+    /// What the calendar's server has, until somebody asks for it.
+    var waiting: [CalendarEvent]?
+    func fetchNews() {
+        guard let new = waiting else { return }
+        (events, waiting) = (new, nil)
+    }
     func events(on day: Day, in tz: TimeZone) -> [CalendarEvent] {
         allowed ? events.filter { Day($0.start, in: tz) == day } : []
     }
@@ -23,6 +29,27 @@ import Testing
     private func event(_ w: World, _ id: String, _ day: Day = dec(24), hour: Int = 11, repeating: Bool = false) -> CalendarEvent {
         let start = w.moment(day, hour), end = w.moment(day, hour + 1)
         return CalendarEvent(id: id, title: "Event \(id)", start: start, end: end, isAllDay: false, isRepeating: repeating)
+    }
+
+    @Test func anEventMovedToTomorrowLeavesToday() throws {
+        let w = try world()
+        calendar.events = [event(w, "a")]
+        try w.model.refresh()
+        calendar.waiting = [event(w, "a", dec(25), hour: 16)]
+        w.model.fetchCalendarNews()
+        try w.model.refresh()
+        #expect(w.model.events.isEmpty)
+        w.set(dec(25), 9)
+        try w.model.refresh()
+        #expect(w.model.events.map(\.id) == ["a"])
+    }
+
+    @Test func nothingIsFetchedWithoutPermission() throws {
+        let w = try world()
+        calendar.allowed = false
+        calendar.waiting = []
+        w.model.fetchCalendarNews()
+        #expect(calendar.waiting != nil)
     }
 
     @Test func acceptMakesATaskNotADoneTask() throws {

@@ -70,7 +70,11 @@ enum BeerbotApp {
 
     private func start(_ face: AvatarView) {
         avatar = AvatarController(content: face)
-        avatar.onVisibilityChange = { face.setOut($0) }
+        avatar.onVisibilityChange = { [weak self] isOut in
+            face.setOut(isOut)
+            // Before a click opens the list, if possible.
+            if isOut { self?.model.fetchCalendarNews() }
+        }
         followModel(with: face)
         corner = CornerWatcher(
             onHit: { [weak self] in self?.avatar.comeOut(on: $0, for: .corner) },

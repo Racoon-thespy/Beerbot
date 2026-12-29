@@ -273,6 +273,11 @@ final class AppModel {
             createdAt: now(), eventKey: event.key(on: day))
     }
 
+    /// The answer comes later, as a change of the calendar.
+    func fetchCalendarNews() {
+        if let calendar, calendar.hasAccess { calendar.fetchNews() }
+    }
+
     func connectCalendar() async throws {
         calendarRefused = await calendar?.requestAccess() == false
         try refresh()

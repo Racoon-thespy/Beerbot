@@ -96,6 +96,7 @@ flowchart LR
 ### Calendar events
 
 - Today’s Google Calendar events appear greyed out under the tasks. Ticking one turns it into a task; it does not mark it done.
+- Each time he comes out, Beerbot asks the Mac to fetch calendar changes, so an event moved to another day leaves Today. This can take a few seconds.
 - Ticking a repeating event is remembered, so it becomes a task every time.
 - Unticked events disappear when they end and never affect the beer.
 
