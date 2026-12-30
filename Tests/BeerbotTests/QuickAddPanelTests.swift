@@ -65,4 +65,10 @@ import Testing
         #expect(bubble.window !== first && !first.isVisible && bubble.window.isVisible)
         bubble.window.orderOut(nil)
     }
+
+    /// The avatar and the bubble are the first kind, the list and the box for a new task the second.
+    @Test func othersCannotSeeHisWindowsInACall() {
+        #expect(AvatarPanel(content: NSView()).sharingType == .none)
+        #expect(KeyPanel(size: CGSize(width: 10, height: 10)).sharingType == .none)
+    }
 }

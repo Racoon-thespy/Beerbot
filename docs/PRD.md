@@ -41,6 +41,7 @@ The beer left in his mug shows what is left of today, and old tasks force a deci
 - He also comes out by himself for a few seconds, with a speech bubble, when a decision is due or beer has just spilled. That is at most three times on a workday, and never when nothing is waiting.
 - Five hours after a task for today is added, he comes out once to ask about it if it is still open, for 15 seconds, and names it. This happens at weekends too, but only between 9 am and 10 pm: later ones wait until 9 am. Daily tasks are asked about at the same time every day, 9 pm at the latest. No beer is spilled. It waits while the screen is locked or off. Tasks for a later day, this week or this month, and tasks made from calendar events, are not asked about.
 - While the screen is shared or recorded, he never comes out by himself. Everything waits until the sharing stops: questions, the report, and the 5 pm spill, which only happens if the decision is still not made. Of the reminders that waited, only the newest comes, and not on the next day. The corner still works, because then he was called.
+- He, his bubble, the list and the box for a new task are left out of shared screens, recordings and screenshots, so only the owner sees them. This worked in Google Meet on macOS 27.0.1. Other apps can ignore it, and each one needs a test.
 - If he is not clicked, he hides again about 3 seconds after the cursor leaves him.
 
 ### Old tasks

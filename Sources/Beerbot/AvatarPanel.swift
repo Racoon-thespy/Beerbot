@@ -14,6 +14,8 @@ final class AvatarPanel: NSPanel {
         hasShadow = false
         level = .statusBar
         hidesOnDeactivate = false
+        // Left out of shared screens and screenshots. Not every app has to respect this.
+        sharingType = .none
         collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .stationary]
         contentView = content
     }
