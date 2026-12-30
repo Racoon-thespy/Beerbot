@@ -55,6 +55,7 @@ final class AppModel {
     private static let quietKey = "notNudgedTasks"
     private static let reportedKey = "reportsSavedUpTo"
     private static let missedKey = "missedBeforeMove"
+    private static let eventTimesKey = "eventTimes"
 
     init(
         store: Store, now: @escaping () -> Date, timeZone: @escaping () -> TimeZone, calendar: (any CalendarSource)? = nil
@@ -122,6 +123,8 @@ final class AppModel {
         today = Planner.today(tasks, done, on: day)
         week = Planner.week(tasks, done, on: day)
         month = Planner.month(tasks, done, on: day)
+        // This saves and comes back here.
+        if try followMeetings() { return }
         mugLevel = mug.left
         barrelLevel = barrel.level
         mood = restingMood(MoodInput(
@@ -258,19 +261,67 @@ final class AppModel {
         let found = calendar.events(on: day, in: timeZone())
         let remembered = try store.rememberedEvents()
         var used = try store.eventKeys()
-        for event in found where remembered.contains(event.id) && used.insert(event.key(on: day)).inserted {
+        for event in found where remembered.contains(event.id) && used.insert(event.key(on: day, in: timeZone())).inserted {
             var task = task(from: event)
             // Marked once, it stays marked.
             task.isPersonal = try store.lastTask(ofEvent: event.id)?.isPersonal ?? false
             try store.save(task)
         }
-        events = found.filter { !used.contains($0.key(on: day)) && $0.end > now() }
+        events = found.filter { !used.contains($0.key(on: day, in: timeZone())) && $0.end > now() }
     }
 
     private func task(from event: CalendarEvent) -> TaskItem {
         TaskItem(
             title: event.title, startsOn: day, dueMinute: event.isAllDay ? nil : minutes(of: event.start),
-            createdAt: now(), eventKey: event.key(on: day))
+            createdAt: now(), eventKey: event.key(on: day, in: timeZone()))
+    }
+
+    /// When a meeting was, the last time he looked.
+    private struct EventTime: Codable, Equatable {
+        var day: Day
+        var minute: Int?
+    }
+
+    /// Takes a task along when its meeting moves. Only a change of the meeting counts,
+    /// so a task moved by hand stays there. True if a task changed.
+    private func followMeetings() throws -> Bool {
+        guard let calendar, hasCalendarAccess else { return false }
+        let finished = Set(done.map(\.key.taskID))
+        let open = tasks.filter { $0.eventKey != nil && !finished.contains($0.id) }
+        guard !open.isEmpty else { return false }
+        let tz = timeZone()
+        var now: [String: EventTime] = [:]
+        for event in calendar.events(from: day, to: day.adding(days: 60), in: tz) {
+            let start = Day(event.start, in: tz)
+            now[event.key(on: start, in: tz)] = EventTime(day: start, minute: event.isAllDay ? nil : minutes(of: event.start))
+        }
+        let saved = try store.state(Self.eventTimesKey)
+        let before = saved.flatMap { try? JSONDecoder().decode([String: EventTime].self, from: Data($0.utf8)) } ?? [:]
+        var known = before.filter { $0.value.day >= day.adding(days: -60) }
+        var moved: TaskItem?
+        for task in open {
+            guard let key = task.eventKey, let new = now[key] else { continue }
+            // A task from before this was remembered still has the first time of its meeting.
+            let old = known[key] ?? (task.moveCount == 0 ? EventTime(day: task.startsOn, minute: task.dueMinute) : new)
+            // One at a time. The next refresh finds the others.
+            if new != old, moved != nil { known[key] = old; continue }
+            known[key] = new
+            guard new != old else { continue }
+            var changed = task
+            changed.dueMinute = new.minute
+            if new.day != old.day, new.day >= day {
+                changed.startsOn = new.day
+                changed.pinnedOn = nil
+            }
+            if changed != task { moved = changed }
+        }
+        if known != before {
+            try store.setState(Self.eventTimesKey, String(decoding: JSONEncoder().encode(known), as: UTF8.self))
+        }
+        guard let moved else { return false }
+        lastDrop?.beer = nil
+        try saveAndSettle(moved)
+        return true
     }
 
     /// The answer comes later, as a change of the calendar.

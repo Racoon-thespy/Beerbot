@@ -1,16 +1,23 @@
 import BeerbotCore
 import EventKit
 
-struct CalendarEvent: Identifiable, Equatable {
+struct CalendarEvent: Identifiable, Hashable {
     var id: String
     var title: String
     var start: Date
     var end: Date
     var isAllDay: Bool
     var isRepeating: Bool
+    /// Set when this one time of a repeating event was moved.
+    var originalStart: Date?
 
-    /// One key per day for a repeating event, and one for ever for a single event.
-    func key(on day: Day) -> String { isRepeating ? "\(id)@\(day.iso)" : id }
+    /// One key per day for a repeating event, and one for ever for a single event. A moved one keeps the day it was planned for.
+    func key(on day: Day, in tz: TimeZone) -> String {
+        isRepeating ? "\(id)@\((originalStart.map { Day($0, in: tz) } ?? day).iso)" : id
+    }
+
+    /// The Mac can add the planned time to the id of a moved one.
+    static func seriesID(_ id: String) -> String { id.replacing(/\/RID=\d+$/, with: "") }
 }
 
 /// Reads a calendar. There is deliberately no way to change one.
@@ -19,7 +26,11 @@ struct CalendarEvent: Identifiable, Equatable {
     func requestAccess() async -> Bool
     /// Asks for changes made elsewhere, such as an event moved in Google Calendar.
     func fetchNews()
-    func events(on day: Day, in tz: TimeZone) -> [CalendarEvent]
+    func events(from first: Day, to last: Day, in tz: TimeZone) -> [CalendarEvent]
+}
+
+extension CalendarSource {
+    func events(on day: Day, in tz: TimeZone) -> [CalendarEvent] { events(from: day, to: day, in: tz) }
 }
 
 /// The calendars already set up on this Mac, Google ones included.
@@ -35,20 +46,22 @@ struct CalendarEvent: Identifiable, Equatable {
     /// The Mac only looks at Google every now and then by itself.
     func fetchNews() { store.refreshSourcesIfNecessary() }
 
-    func events(on day: Day, in tz: TimeZone) -> [CalendarEvent] {
+    func events(from first: Day, to last: Day, in tz: TimeZone) -> [CalendarEvent] {
         guard hasAccess else { return [] }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = tz
-        guard let start = calendar.date(from: DateComponents(year: day.year, month: day.month, day: day.day)),
-              let end = calendar.date(byAdding: .day, value: 1, to: start) else { return [] }
+        guard let start = calendar.date(from: DateComponents(year: first.year, month: first.month, day: first.day)),
+              let lastStart = calendar.date(from: DateComponents(year: last.year, month: last.month, day: last.day)),
+              let end = calendar.date(byAdding: .day, value: 1, to: lastStart) else { return [] }
         return store.events(matching: store.predicateForEvents(withStart: start, end: end, calendars: nil))
             .filter { $0.calendar.type != .birthday && $0.status != .canceled && !isDeclined($0) }
             .sorted { $0.startDate < $1.startDate }
             .compactMap {
                 guard let id = $0.calendarItemExternalIdentifier else { return nil }
                 return CalendarEvent(
-                    id: id, title: $0.title ?? "", start: $0.startDate, end: $0.endDate,
-                    isAllDay: $0.isAllDay, isRepeating: $0.hasRecurrenceRules || $0.isDetached)
+                    id: CalendarEvent.seriesID(id), title: $0.title ?? "", start: $0.startDate, end: $0.endDate,
+                    isAllDay: $0.isAllDay, isRepeating: $0.hasRecurrenceRules || $0.isDetached,
+                    originalStart: $0.isDetached ? $0.occurrenceDate : nil)
             }
     }
 

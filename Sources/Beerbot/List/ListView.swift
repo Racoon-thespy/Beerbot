@@ -133,7 +133,7 @@ struct ListView: View {
             Text(Copy.calendar).font(Paper.type(12, bold: true))
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 10).padding(.leading, 6)
                 .foregroundStyle(Paper.quiet)
-            ForEach(state.app.events) { event in
+            ForEach(state.app.events, id: \.self) { event in
                 HStack(spacing: 8) {
                     Capsule().fill(.blue.opacity(0.5)).frame(width: 4, height: 18)
                     Text(event.title).font(Paper.type(13.5)).lineLimit(1)
