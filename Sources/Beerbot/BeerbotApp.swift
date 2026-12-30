@@ -34,6 +34,7 @@ enum BeerbotApp {
             model = try AppModel(store: store, now: Date.init, timeZone: { .current }, calendar: MacCalendar())
             clock = Clock(model: model, store: store)
             clock.canBeSeen = Clock.screenIsInUse
+            clock.isScreenShared = Clock.screenIsShared
         } catch {
             return giveUp(error)
         }

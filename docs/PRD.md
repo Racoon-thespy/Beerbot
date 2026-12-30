@@ -40,6 +40,7 @@ The beer left in his mug shows what is left of today, and old tasks force a deci
 - He is hidden by default. Pushing the cursor into the top-right corner of the screen brings him out, just him and his mug. Clicking him opens the list, and the barrel and pipe appear beside him.
 - He also comes out by himself for a few seconds, with a speech bubble, when a decision is due or beer has just spilled. That is at most three times on a workday, and never when nothing is waiting.
 - Five hours after a task for today is added, he comes out once to ask about it if it is still open, for 15 seconds, and names it. This happens at weekends too, but only between 9 am and 10 pm: later ones wait until 9 am. Daily tasks are asked about at the same time every day, 9 pm at the latest. No beer is spilled. It waits while the screen is locked or off. Tasks for a later day, this week or this month, and tasks made from calendar events, are not asked about.
+- While the screen is shared or recorded, he never comes out by himself. Everything waits until the sharing stops: questions, the report, and the 5 pm spill, which only happens if the decision is still not made. Of the reminders that waited, only the newest comes, and not on the next day. The corner still works, because then he was called.
 - If he is not clicked, he hides again about 3 seconds after the cursor leaves him.
 
 ### Old tasks
@@ -255,13 +256,12 @@ If the animations use too much power, play them less often or at fewer frames pe
 
 - **He gets forgotten.** He is hidden most of the day, and forgetting to look is one of the problems he is meant to solve. If the list goes unopened for days within the first two weeks, have him come out once every morning too.
 - **Move becomes the new way to put things off.** Each move costs beer, and the moved count makes it visible. A limit on moves is the next step if that is not enough.
-- **He shows up in a shared screen.** He is hidden by default, but a reminder could bring him out during a call. The list itself never opens without a click. Staying hidden during screen sharing needs testing, because it may not work reliably on recent macOS.
+- **He shows up in a shared screen.** He is hidden by default, but a reminder could bring him out during a call. The list itself never opens without a click. So he waits while macOS says the screen is being watched. Apple does not document that check, and a macOS update could break it. He would then come out during calls again.
 
 ## Later versions
 
 1. Windows, as a separate app, if still wanted
-2. Automatic hiding during screen sharing
-3. Turning selected text from Slack or mail into a task
-4. A more realistic version of him, rebuilt in Blender
-5. Streaks and a focus timer
-6. Jira tasks and sync between computers
+2. Turning selected text from Slack or mail into a task
+3. A more realistic version of him, rebuilt in Blender
+4. Streaks and a focus timer
+5. Jira tasks and sync between computers

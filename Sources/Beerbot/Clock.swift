@@ -16,9 +16,14 @@ import EventKit
     /// He only comes once, so not while the screen is locked or off.
     var canBeSeen: () -> Bool = { true }
 
+    /// Others would see him too, so everything waits until the sharing stops.
+    var isScreenShared: () -> Bool = { false }
+
     private let model: AppModel
     private let store: Store
     private var timer: Timer?
+    /// The newest reminder that came due while the screen was shared.
+    private var heldBack: (slot: ReminderSlot, day: Day)?
     private var observers: [(NotificationCenter, any NSObjectProtocol)] = []
 
     private static let firedKey = "firedReminders"
@@ -38,12 +43,16 @@ import EventKit
     func check() throws {
         try model.refresh()
         var fired = try savedSlots()
-        guard let slot = reminder(
-            day: model.day, minute: model.minute, decisionsWaiting: model.decisionsWaiting, alreadyFired: fired.slots
-        ) else {
+        let due = reminder(
+            day: model.day, minute: model.minute, decisionsWaiting: model.decisionsWaiting, alreadyFired: fired.slots)
+        if let due { heldBack = (due, model.day) }
+        if heldBack?.day != model.day || model.decisionsWaiting == 0 { heldBack = nil }
+        guard !isScreenShared() else { return }
+        guard let slot = heldBack?.slot else {
             if try !bringReport() { try nudge() }
             return
         }
+        heldBack = nil
         // Saved first, so that a crash cannot spill twice.
         fired.slots.insert(slot)
         try store.setState(Self.firedKey, String(decoding: JSONEncoder().encode(fired), as: UTF8.self))
@@ -130,7 +139,8 @@ import EventKit
         let due = canBeSeen()
             ? model.wakeMinutes(nudged: (try? savedNudges()) ?? [:]) + ((try? reportMinutes()) ?? [])
             : model.wakeMinutes
-        return Self.nextCheck(after: model.minute, dueMinutes: due)
+        // Nothing tells him when the sharing stops, so he looks every minute.
+        return Self.nextCheck(after: model.minute, dueMinutes: due + (heldBack == nil ? [] : [model.minute + 1]))
     }
 
     /// Checks now and sets the timer for the next moment. Call it after tasks change too.
@@ -159,6 +169,16 @@ import EventKit
             && session?[kCGSessionOnConsoleKey] as? Bool != false
             && CGDisplayIsAsleep(CGMainDisplayID()) == 0
     }
+
+    /// Asks macOS whether anything is watching the screen, whichever app it is. There is no official way to ask,
+    /// so without an answer he behaves as if nobody is.
+    nonisolated static func screenIsShared() -> Bool { isWatched?() ?? false }
+
+    private nonisolated static let isWatched: (@convention(c) () -> Bool)? = {
+        guard let library = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_NOW),
+              let function = dlsym(library, "CGSIsScreenWatcherPresent") else { return nil }
+        return unsafeBitCast(function, to: (@convention(c) () -> Bool).self)
+    }()
 
     private func observe(_ center: NotificationCenter, _ name: Notification.Name) {
         let observer = center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in

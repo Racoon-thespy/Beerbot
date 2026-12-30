@@ -181,6 +181,86 @@ import Testing
         #expect(try nudged(w, Clock(model: w.model, store: w.store), [(14, 5)], on: dec(31)).isEmpty)
     }
 
+    // MARK: Sharing the screen
+
+    /// Added on Monday, so it needs a decision on Thursday.
+    private func worldWithADecision() throws -> World {
+        let w = try World(dec(28))
+        try w.add("old")
+        w.set(dec(31), 10)
+        try w.model.refresh()
+        return w
+    }
+
+    @Test func heStaysAwayWhileTheScreenIsShared() throws {
+        let w = try World(dec(31), 13)
+        try w.add("a")
+        let clock = Clock(model: w.model, store: w.store)
+        var isShared = true
+        clock.isScreenShared = { isShared }
+        #expect(try visits(w, clock, [(18, 0), (21, 0), (21, 30)]).isEmpty)
+        // Nobody tells him when the sharing stops, so he looks every minute.
+        #expect(clock.nextMinute == 21 * 60 + 31)
+        isShared = false
+        #expect(try visits(w, clock, [(21, 31), (21, 32), (21, 33)]) == ["report 2026-12-31", "nudge a"])
+    }
+
+    @Test func aReminderWaitsForTheEndOfTheCall() throws {
+        let w = try worldWithADecision()
+        let clock = Clock(model: w.model, store: w.store)
+        var isShared = true
+        clock.isScreenShared = { isShared }
+        #expect(try visits(w, clock, [(11, 0), (11, 30)]).isEmpty)
+        #expect(clock.nextMinute == 691)
+        isShared = false
+        #expect(try visits(w, clock, [(11, 45), (11, 46)]) == ["morning"])
+        #expect(clock.nextMinute == 840)
+    }
+
+    @Test func onlyTheLastOfTheRemindersThatWaitedComes() throws {
+        let w = try worldWithADecision()
+        let clock = Clock(model: w.model, store: w.store)
+        var isShared = true
+        clock.isScreenShared = { isShared }
+        #expect(try visits(w, clock, [(11, 0), (14, 0)]).isEmpty)
+        isShared = false
+        #expect(try visits(w, clock, [(14, 40), (14, 41)]) == ["afternoon"])
+    }
+
+    @Test func nothingSpillsDuringTheCall() throws {
+        let w = try worldWithADecision()
+        let clock = Clock(model: w.model, store: w.store)
+        var isShared = true
+        clock.isScreenShared = { isShared }
+        #expect(try visits(w, clock, [(17, 0), (17, 20)]).isEmpty)
+        #expect(w.model.mugLevel == 1)
+        isShared = false
+        #expect(try visits(w, clock, [(17, 30), (17, 31)]) == ["spill"])
+        #expect(abs(w.model.mugLevel - 0.85) < 0.001)
+    }
+
+    @Test func aDecisionMadeDuringTheCallSavesTheBeer() throws {
+        let w = try worldWithADecision()
+        let clock = Clock(model: w.model, store: w.store)
+        var isShared = true
+        clock.isScreenShared = { isShared }
+        #expect(try visits(w, clock, [(17, 0)]).isEmpty)
+        try w.model.move(w.item("old").task.id, to: Day(2027, 1, 4))
+        isShared = false
+        #expect(try visits(w, clock, [(17, 30)]).isEmpty)
+        #expect(w.model.mugLevel == 1)
+    }
+
+    @Test func aReminderDoesNotWaitOvernight() throws {
+        let w = try worldWithADecision()
+        let clock = Clock(model: w.model, store: w.store)
+        var isShared = true
+        clock.isScreenShared = { isShared }
+        #expect(try visits(w, clock, [(17, 0), (23, 59)]).isEmpty)
+        isShared = false
+        #expect(try visits(w, clock, [(0, 5), (8, 0)], on: Day(2027, 1, 1)).isEmpty)
+    }
+
     // MARK: Thursday evening
 
     /// Runs a check at each time and returns everything he came out for.
