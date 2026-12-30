@@ -35,6 +35,18 @@ public final class Store: Sendable {
                 CREATE TABLE report (lastDay TEXT PRIMARY KEY, json TEXT NOT NULL);
                 """)
         }
+        // A moved occurrence of a repeating event was "series/RID=planned time@day found". Now it is "series@day planned".
+        migrator.registerMigration("v3") { db in
+            for key in try String.fetchAll(db, sql: "SELECT DISTINCT eventKey FROM task WHERE eventKey LIKE '%/RID=%'") {
+                guard let old = key.wholeMatch(of: /(.+)\/RID=(\d+)@\d{4}-\d{2}-\d{2}/), let planned = Double(old.2) else { continue }
+                let day = Day(Date(timeIntervalSinceReferenceDate: planned), in: .current)
+                try db.execute(sql: "UPDATE task SET eventKey = ? WHERE eventKey = ?", arguments: ["\(old.1)@\(day.iso)", key])
+            }
+            for key in try String.fetchAll(db, sql: "SELECT key FROM rememberedEvent WHERE key LIKE '%/RID=%'") {
+                try db.execute(sql: "INSERT OR IGNORE INTO rememberedEvent VALUES (?)", arguments: [key.replacing(/\/RID=\d+$/, with: "")])
+                try db.execute(sql: "DELETE FROM rememberedEvent WHERE key = ?", arguments: [key])
+            }
+        }
         return migrator
     }
 

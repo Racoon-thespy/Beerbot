@@ -199,4 +199,31 @@ private let now = Date(timeIntervalSinceReferenceDate: 820_000_000.123456)
         }
         #expect(try store.spills(from: dec(25), to: dec(31)) == 4)
     }
+
+    /// Before version 3, a moved occurrence was saved with its planned time in the id and the day it was found.
+    @Test func movedOccurrencesGetTheNameOfTheirSeries() throws {
+        let path = FileManager.default.temporaryDirectory.appending(path: "\(UUID()).sqlite").path
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        // Noon, so it is the 24th nearly everywhere.
+        let planned = Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: 24, hour: 12))!
+        let rid = Int(planned.timeIntervalSinceReferenceDate)
+        var moved = TaskItem(title: "moved", startsOn: Day(iso: "2026-12-30")!, createdAt: planned)
+        moved.eventKey = "abc/RID=\(rid)@2026-12-30"
+        var plain = TaskItem(title: "plain", startsOn: Day(iso: "2026-12-30")!, createdAt: planned)
+        plain.eventKey = "xyz@2026-12-30"
+        try {
+            let store = try Store(path: path)
+            try store.save(moved); try store.save(plain)
+            try store.rememberEvent("abc/RID=\(rid)"); try store.rememberEvent("abc")
+            try store.rememberEvent("xyz")
+        }()
+        var db: OpaquePointer?
+        #expect(sqlite3_open(path, &db) == SQLITE_OK)
+        #expect(sqlite3_exec(db, "DELETE FROM grdb_migrations WHERE identifier = 'v3'", nil, nil, nil) == SQLITE_OK)
+        sqlite3_close(db)
+        let store = try Store(path: path)
+        #expect(try store.eventKeys() == ["abc@2026-12-24", "xyz@2026-12-30"])
+        #expect(try store.rememberedEvents() == ["abc", "xyz"])
+        #expect(try store.tasks().allSatisfy { $0.startsOn == Day(iso: "2026-12-30")! })
+    }
 }

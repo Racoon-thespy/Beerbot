@@ -18,6 +18,10 @@ struct CalendarEvent: Identifiable, Hashable {
 
     /// The Mac can add the planned time to the id of a moved one.
     static func seriesID(_ id: String) -> String { id.replacing(/\/RID=\d+$/, with: "") }
+    static func plannedStart(_ id: String) -> Date? {
+        guard let planned = id.firstMatch(of: /\/RID=(\d+)$/) else { return nil }
+        return Double(planned.1).map(Date.init(timeIntervalSinceReferenceDate:))
+    }
 }
 
 /// Reads a calendar. There is deliberately no way to change one.
@@ -61,7 +65,7 @@ extension CalendarSource {
                 return CalendarEvent(
                     id: CalendarEvent.seriesID(id), title: $0.title ?? "", start: $0.startDate, end: $0.endDate,
                     isAllDay: $0.isAllDay, isRepeating: $0.hasRecurrenceRules || $0.isDetached,
-                    originalStart: $0.isDetached ? $0.occurrenceDate : nil)
+                    originalStart: CalendarEvent.plannedStart(id) ?? ($0.isDetached ? $0.occurrenceDate : nil))
             }
     }
 

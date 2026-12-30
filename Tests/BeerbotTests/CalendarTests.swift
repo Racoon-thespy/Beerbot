@@ -163,6 +163,8 @@ import Testing
     @Test func movedOccurrencesKeepTheNameOfTheirSeries() {
         #expect(CalendarEvent.seriesID("abc/RID=788400000") == "abc")
         #expect(CalendarEvent.seriesID("abc") == "abc")
+        #expect(CalendarEvent.plannedStart("abc/RID=788400000") == Date(timeIntervalSinceReferenceDate: 788_400_000))
+        #expect(CalendarEvent.plannedStart("abc") == nil)
     }
 
     @Test func acceptMakesATaskNotADoneTask() throws {
