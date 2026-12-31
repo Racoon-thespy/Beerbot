@@ -52,7 +52,7 @@ Good to know:
 - To see calendar events, click **Connect** next to the calendar in settings and allow full access. Beerbot only reads events and never changes them.
 - Open the app from Finder, not by running the file inside it from a terminal. Otherwise macOS checks the terminal's calendar permission instead of Beerbot's.
 - To keep the calendar permission between builds, set `BEERBOT_SIGN_ID` to one of your signing identities before building.
-- Beerbot stays out of screenshots and shared screens. This was tested in Google Meet. Try it yourself before you rely on it in another app.
+- Beerbot and his list stay out of screenshots and shared screens. The settings window, the right-click menu and the date picker can still show. This was tested in Google Meet. Try it yourself before you rely on it in another app.
 - Your tasks stay on your Mac, in `~/Library/Application Support/Beerbot`.
 
 Run the tests with `swift test`.
